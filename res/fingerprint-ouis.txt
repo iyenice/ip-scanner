@@ -1,0 +1,634 @@
+# Prefix, family and IEEE registrant of every address block in fingerprint_oui.go (generated).
+00041F	sony-interactive	Sony Interactive Entertainment Inc.
+001315	sony-interactive	Sony Interactive Entertainment Inc.
+0015C1	sony-interactive	Sony Interactive Entertainment Inc.
+0019C5	sony-interactive	Sony Interactive Entertainment Inc.
+001D0D	sony-interactive	Sony Interactive Entertainment Inc.
+001FA7	sony-interactive	Sony Interactive Entertainment Inc.
+0022A6	sony-interactive	Sony Computer Entertainment America
+00248D	sony-interactive	Sony Interactive Entertainment Inc.
+00D9D1	sony-interactive	Sony Interactive Entertainment Inc.
+00E421	sony-interactive	Sony Interactive Entertainment Inc.
+04F778	sony-interactive	Sony Interactive Entertainment Inc.
+0C7043	sony-interactive	Sony Interactive Entertainment Inc.
+0CFE45	sony-interactive	Sony Interactive Entertainment Inc.
+280DFC	sony-interactive	Sony Interactive Entertainment Inc.
+2C9E00	sony-interactive	Sony Interactive Entertainment Inc.
+2CCC44	sony-interactive	Sony Interactive Entertainment Inc.
+5C843C	sony-interactive	Sony Interactive Entertainment Inc.
+5C9666	sony-interactive	Sony Interactive Entertainment Inc.
+70662A	sony-interactive	Sony Interactive Entertainment Inc.
+709E29	sony-interactive	Sony Interactive Entertainment Inc.
+78C881	sony-interactive	Sony Interactive Entertainment Inc.
+84E657	sony-interactive	Sony Interactive Entertainment Inc.
+9C37CB	sony-interactive	Sony Interactive Entertainment Inc.
+A8E3EE	sony-interactive	Sony Interactive Entertainment Inc.
+B40AD8	sony-interactive	Sony Interactive Entertainment Inc.
+BC3329	sony-interactive	Sony Interactive Entertainment Inc.
+BC60A7	sony-interactive	Sony Interactive Entertainment Inc.
+C84AA0	sony-interactive	Sony Interactive Entertainment Inc.
+C863F1	sony-interactive	Sony Interactive Entertainment Inc.
+D4F7D5	sony-interactive	Sony Interactive Entertainment Inc.
+E86E3A	sony-interactive	Sony Interactive Entertainment Inc.
+EC748C	sony-interactive	Sony Interactive Entertainment Inc.
+F46412	sony-interactive	Sony Interactive Entertainment Inc.
+F8461C	sony-interactive	Sony Interactive Entertainment Inc.
+F8D0AC	sony-interactive	Sony Interactive Entertainment Inc.
+FC0FE6	sony-interactive	Sony Interactive Entertainment Inc.
+0009BF	nintendo	Nintendo Co., Ltd.
+001656	nintendo	Nintendo Co., Ltd.
+0017AB	nintendo	Nintendo Co., Ltd.
+00191D	nintendo	Nintendo Co., Ltd.
+0019FD	nintendo	Nintendo Co., Ltd.
+001AE9	nintendo	Nintendo Co., Ltd.
+001B7A	nintendo	Nintendo Co., Ltd.
+001BEA	nintendo	Nintendo Co., Ltd.
+001CBE	nintendo	Nintendo Co., Ltd.
+001DBC	nintendo	Nintendo Co., Ltd.
+001E35	nintendo	Nintendo Co., Ltd.
+001EA9	nintendo	Nintendo Co., Ltd.
+001F32	nintendo	Nintendo Co., Ltd.
+001FC5	nintendo	Nintendo Co., Ltd.
+002147	nintendo	Nintendo Co., Ltd.
+0021BD	nintendo	Nintendo Co., Ltd.
+00224C	nintendo	Nintendo Co., Ltd.
+0022AA	nintendo	Nintendo Co., Ltd.
+0022D7	nintendo	Nintendo Co., Ltd.
+002331	nintendo	Nintendo Co., Ltd.
+0023CC	nintendo	Nintendo Co., Ltd.
+00241E	nintendo	Nintendo Co., Ltd.
+002444	nintendo	Nintendo Co., Ltd.
+0024F3	nintendo	Nintendo Co., Ltd.
+0025A0	nintendo	Nintendo Co., Ltd.
+002659	nintendo	Nintendo Co., Ltd.
+002709	nintendo	Nintendo Co., Ltd.
+0403D6	nintendo	Nintendo Co.,Ltd
+182A7B	nintendo	Nintendo Co., Ltd.
+1C4586	nintendo	Nintendo Co.,Ltd
+200BCF	nintendo	Nintendo Co.,Ltd
+201C3A	nintendo	Nintendo Co.,Ltd
+28CF51	nintendo	Nintendo Co.,Ltd
+2C10C1	nintendo	Nintendo Co., Ltd.
+342FBD	nintendo	Nintendo Co.,Ltd
+34AF2C	nintendo	Nintendo Co., Ltd.
+40D28A	nintendo	Nintendo Co., Ltd.
+40F407	nintendo	Nintendo Co., Ltd.
+483177	nintendo	Nintendo Co.,Ltd
+48A5E7	nintendo	Nintendo Co.,Ltd
+50236D	nintendo	Nintendo Co.,Ltd
+582F40	nintendo	Nintendo Co.,Ltd
+58B03E	nintendo	Nintendo Co.,Ltd
+58BDA3	nintendo	Nintendo Co., Ltd.
+5C0CE6	nintendo	Nintendo Co.,Ltd
+5C521E	nintendo	Nintendo Co.,Ltd
+601AC7	nintendo	Nintendo Co.,Ltd
+606BFF	nintendo	Nintendo Co.,Ltd
+64B5C6	nintendo	Nintendo Co.,Ltd
+702C09	nintendo	Nintendo Co.,Ltd
+7048F7	nintendo	Nintendo Co.,Ltd
+70F088	nintendo	Nintendo Co.,Ltd
+748469	nintendo	Nintendo Co.,Ltd
+74F9CA	nintendo	Nintendo Co.,Ltd
+7820A5	nintendo	Nintendo Co.,Ltd
+78A2A0	nintendo	Nintendo Co., Ltd.
+7CBB8A	nintendo	Nintendo Co., Ltd.
+80D2E5	nintendo	Nintendo Co.,Ltd
+8C56C5	nintendo	Nintendo Co., Ltd.
+8CCDE8	nintendo	Nintendo Co., Ltd.
+904528	nintendo	Nintendo Co.,Ltd
+9458CB	nintendo	Nintendo Co.,Ltd
+98415C	nintendo	Nintendo Co.,Ltd
+98B6E9	nintendo	Nintendo Co.,Ltd
+98E8FA	nintendo	Nintendo Co.,Ltd
+9CE635	nintendo	Nintendo Co., Ltd.
+A438CC	nintendo	Nintendo Co.,Ltd
+A45C27	nintendo	Nintendo Co., Ltd.
+A4C0E1	nintendo	Nintendo Co., Ltd.
+B87826	nintendo	Nintendo Co.,Ltd
+B88AEC	nintendo	Nintendo Co.,Ltd
+B8AE6E	nintendo	Nintendo Co., Ltd.
+BC744B	nintendo	Nintendo Co.,Ltd
+BC9EBB	nintendo	Nintendo Co.,Ltd
+BCCE25	nintendo	Nintendo Co.,Ltd
+CC5B31	nintendo	Nintendo Co.,Ltd
+CC9E00	nintendo	Nintendo Co., Ltd.
+CCFB65	nintendo	Nintendo Co., Ltd.
+D05509	nintendo	Nintendo Co.,Ltd
+D4F057	nintendo	Nintendo Co.,Ltd
+D86BF7	nintendo	Nintendo Co., Ltd.
+DC68EB	nintendo	Nintendo Co.,Ltd
+DCCD18	nintendo	Nintendo Co.,Ltd
+E00C7F	nintendo	Nintendo Co., Ltd.
+E0E751	nintendo	Nintendo Co., Ltd.
+E0F6B5	nintendo	Nintendo Co.,Ltd
+E84ECE	nintendo	Nintendo Co., Ltd.
+E8A0CD	nintendo	Nintendo Co.,Ltd
+E8DA20	nintendo	Nintendo Co.,Ltd
+ECC40D	nintendo	Nintendo Co.,Ltd
+E0319E	valve	Valve Corporation
+000E58	sonos	Sonos, Inc.
+347E5C	sonos	Sonos, Inc.
+38420B	sonos	Sonos, Inc.
+48A6B8	sonos	Sonos, Inc.
+542A1B	sonos	Sonos, Inc.
+5CAAFD	sonos	Sonos, Inc.
+74CA60	sonos	Sonos, Inc.
+7828CA	sonos	Sonos, Inc.
+804AF2	sonos	Sonos, Inc.
+949F3E	sonos	Sonos, Inc.
+B8E937	sonos	Sonos, Inc.
+C43875	sonos	Sonos, Inc.
+F0F6C1	sonos	Sonos, Inc.
+000C8A	bose	Bose Corporation
+0452C7	bose	Bose Corporation
+08DF1F	bose	Bose Corporation
+2811A5	bose	Bose Corporation
+2C41A1	bose	Bose Corporation
+4C875D	bose	Bose Corporation
+60ABD2	bose	Bose Corporation
+782B64	bose	Bose Corporation
+ACBF71	bose	Bose Corporation
+BC87FA	bose	Bose Corporation
+C87B23	bose	Bose Corporation
+C467B5	libratone	Libratone A/S
+905682	lenbrook	Lenbrook Industries Limited
+0005CD	dm-holdings	D&M Holdings Inc.
+000678	dm-holdings	D&M Holdings Inc.
+8CA96F	dm-holdings	D&M Holdings Inc.
+000D4B	roku	Roku, Inc.
+080581	roku	Roku, Inc.
+105932	roku	Roku, Inc
+20EFBD	roku	Roku, Inc
+345E08	roku	Roku, Inc
+7C67AB	roku	Roku, Inc
+84EAED	roku	Roku, Inc
+88DEA9	roku	Roku, Inc.
+8C4962	roku	Roku, Inc
+9CF1D4	roku	Roku, Inc
+A8B57C	roku	Roku, Inc
+AC3A7A	roku	Roku, Inc.
+ACAE19	roku	Roku, Inc
+B0A737	roku	Roku, Inc.
+B0EE7B	roku	Roku, Inc
+B83E59	roku	Roku, Inc.
+B8A175	roku	Roku, Inc.
+BCD7D4	roku	Roku, Inc
+C83A6B	roku	Roku, Inc
+CC6DA0	roku	Roku, Inc.
+D04D2C	roku	Roku, Inc.
+D4E22F	roku	Roku, Inc
+D83134	roku	Roku, Inc
+DC3A5E	roku	Roku, Inc.
+187F88	ring	Ring LLC
+343EA4	ring	Ring LLC
+54E019	ring	Ring LLC
+5C475E	ring	Ring LLC
+649A63	ring	Ring LLC
+90486C	ring	Ring LLC
+9C7613	ring	Ring LLC
+74AB93	blink	Blink by Amazon
+040312	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+085411	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+08A189	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+08CC81	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+0C75D2	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+1012FB	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+1868CB	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+188025	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+240F9B	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+2428FD	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+2432AE	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+244845	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+24B105	hikvision	Prama Hikvision India Private Limited
+2857BE	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+2CA59C	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+340962	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+3C1BF8	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+40ACBF	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+4419B6	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+4447CC	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+44A642	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+4C62DF	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+4CBD8F	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+4CF5DC	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+50E538	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+548C81	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+54C415	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+5803FB	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+5850ED	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+5C345B	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+64DB8B	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+686DBC	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+743FC2	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+807C62	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+80BEAF	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+80F5AE	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+849A40	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+8CE748	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+94E1AC	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+988B0A	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+989DE5	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+98DF82	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+98F112	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+A0FF0C	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+A41437	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+A4D5C2	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+ACB92F	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+ACCB51	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+B4A382	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+BC5E33	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+BC9B5E	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+BCAD28	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+BCBAC2	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+C0517E	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+C056E3	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+C06DED	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+C42F90	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+D4E853	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+DC07F8	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+DCD26A	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+E0BAAD	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+E0CA3C	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+E0DF13	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+E8A0ED	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+ECA971	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+ECC89C	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+F84DFC	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+FC9FFD	hikvision	Hangzhou Hikvision Digital Technology Co.,Ltd.
+08EDED	dahua	Zhejiang Dahua Technology Co., Ltd.
+14A78B	dahua	Zhejiang Dahua Technology Co., Ltd.
+24526A	dahua	Zhejiang Dahua Technology Co., Ltd.
+38AF29	dahua	Zhejiang Dahua Technology Co., Ltd.
+3CE36B	dahua	Zhejiang Dahua Technology Co., Ltd.
+3CEF8C	dahua	Zhejiang Dahua Technology Co., Ltd.
+4C11BF	dahua	Zhejiang Dahua Technology Co., Ltd.
+5CF51A	dahua	Zhejiang Dahua Technology Co., Ltd.
+64FD29	dahua	Zhejiang Dahua Technology Co., Ltd.
+6C1C71	dahua	Zhejiang Dahua Technology Co., Ltd.
+74C929	dahua	Zhejiang Dahua Technology Co., Ltd.
+8CE9B4	dahua	Zhejiang Dahua Technology Co., Ltd.
+9002A9	dahua	Zhejiang Dahua Technology Co., Ltd.
+98F9CC	dahua	Zhejiang Dahua Technology Co., Ltd.
+9C1463	dahua	Zhejiang Dahua Technology Co., Ltd.
+A0BD1D	dahua	Zhejiang Dahua Technology Co., Ltd.
+B44C3B	dahua	Zhejiang Dahua Technology Co., Ltd.
+BC325F	dahua	Zhejiang Dahua Technology Co., Ltd.
+C0395A	dahua	Zhejiang Dahua Technology Co., Ltd.
+C4AAC4	dahua	Zhejiang Dahua Technology Co., Ltd.
+D4430E	dahua	Zhejiang Dahua Technology Co., Ltd.
+E02EFE	dahua	Zhejiang Dahua Technology Co., Ltd.
+E0508B	dahua	Zhejiang Dahua Technology Co., Ltd.
+E4246C	dahua	Zhejiang Dahua Technology Co., Ltd.
+F4B1C2	dahua	Zhejiang Dahua Technology Co., Ltd.
+F8CE07	dahua	ZHEJIANG DAHUA TECHNOLOGYCO.,LTD
+FC5F49	dahua	Zhejiang Dahua Technology Co., Ltd.
+FCB69D	dahua	Zhejiang Dahua Technology Co., Ltd.
+00408C	axis	Axis Communications AB
+ACCC8E	axis	Axis Communications AB
+B8A44F	axis	Axis Communications AB
+E82725	axis	Axis Communications AB
+EC71DB	reolink	Reolink Innovation Limited
+20BBBC	ezviz	Hangzhou Ezviz Software Co.,Ltd.
+54D60D	ezviz	Hangzhou Ezviz Software Co.,Ltd.
+588FCF	ezviz	Hangzhou Ezviz Software Co.,Ltd.
+64F2FB	ezviz	Hangzhou Ezviz Software Co.,Ltd.
+78A6A0	ezviz	Hangzhou Ezviz Software Co.,Ltd.
+78C1AE	ezviz	Hangzhou Ezviz Software Co.,Ltd.
+EC97E0	ezviz	Hangzhou Ezviz Software Co.,Ltd.
+00651E	amcrest	Amcrest Technologies
+9C8ECD	amcrest	Amcrest Technologies
+A06032	amcrest	Amcrest Technologies
+48EA63	uniview	Zhejiang Uniview Technologies Co., Ltd.
+6CF17E	uniview	Zhejiang Uniview Technologies Co.,Ltd.
+C47905	uniview	Zhejiang Uniview Technologies Co.,Ltd.
+A41162	arlo	Arlo Technology
+FC9C98	arlo	Arlo Technology
+2CAA8E	wyze	Wyze Labs Inc
+7C78B2	wyze	Wyze Labs Inc
+80482C	wyze	Wyze Labs Inc
+D03F27	wyze	Wyze Labs Inc
+001132	synology	Synology Incorporated
+9009D0	synology	Synology Incorporated
+245EBE	qnap	QNAP Systems, Inc.
+E843B6	qnap	QNAP Systems, Inc.
+28CDC1	raspberry-pi	Raspberry Pi Trading Ltd
+2CCF67	raspberry-pi	Raspberry Pi (Trading) Ltd
+B827EB	raspberry-pi	Raspberry Pi Foundation
+D83ADD	raspberry-pi	Raspberry Pi Trading Ltd
+DCA632	raspberry-pi	Raspberry Pi Trading Ltd
+E45F01	raspberry-pi	Raspberry Pi Trading Ltd
+A8610A	arduino	ARDUINO AG
+2CF7F1	seeed	Seeed Technology Inc.
+001565	yealink	XIAMEN YEALINK NETWORK TECHNOLOGY CO.,LTD
+249AD8	yealink	YEALINK(XIAMEN) NETWORK TECHNOLOGY CO.,LTD.
+44DBD2	yealink	YEALINK(XIAMEN) NETWORK TECHNOLOGY CO.,LTD.
+805E0C	yealink	YEALINK(XIAMEN) NETWORK TECHNOLOGY CO.,LTD.
+805EC0	yealink	YEALINK(XIAMEN) NETWORK TECHNOLOGY CO.,LTD.
+C4FC22	yealink	YEALINK(XIAMEN) NETWORK TECHNOLOGY CO.,LTD.
+000413	snom	snom technology GmbH
+0004F2	polycom	Polycom
+64167F	polycom	Polycom
+0C383E	fanvil	Fanvil Technology Co., Ltd.
+9CADEF	obihai	Obihai Technology, Inc.
+002104	gigaset	Gigaset Communications GmbH
+589EC6	gigaset	Gigaset Communications GmbH
+7C2F80	gigaset	Gigaset Communications GmbH
+18B430	nest	Nest Labs Inc.
+641666	nest	Nest Labs Inc.
+001788	signify	Philips Lighting BV
+C42996	signify	Signify B.V.
+ECB5FA	signify	Philips Lighting BV
+68EC8A	ikea	IKEA of Sweden AB
+105A17	tuya	Tuya Smart Inc.
+10D561	tuya	Tuya Smart Inc.
+1869D8	tuya	Tuya Smart Inc.
+18DE50	tuya	Tuya Smart Inc.
+1C90FF	tuya	Tuya Smart Inc.
+381F8D	tuya	Tuya Smart Inc.
+4CA919	tuya	Tuya Smart Inc.
+508A06	tuya	Tuya Smart Inc.
+508BB9	tuya	Tuya Smart Inc.
+68572D	tuya	Tuya Smart Inc.
+708976	tuya	Tuya Smart Inc.
+7CF666	tuya	Tuya Smart Inc.
+84E342	tuya	Tuya Smart Inc.
+A09208	tuya	Tuya Smart Inc.
+A88055	tuya	Tuya Smart Inc.
+B8060D	tuya	Tuya Smart Inc.
+C482E1	tuya	Tuya Smart Inc.
+CC8CBF	tuya	Tuya Smart Inc.
+D4A651	tuya	Tuya Smart Inc.
+D81F12	tuya	Tuya Smart Inc.
+D8D668	tuya	Tuya Smart Inc.
+FC3CD7	tuya	Tuya Smart Inc.
+FC671F	tuya	Tuya Smart Inc.
+18C23C	lumi	Lumi United Technology Co., Ltd
+54EF44	lumi	Lumi United Technology Co., Ltd
+808AF7	nanoleaf	Nanoleaf
+08569B	wiz	WiZ
+444F8E	wiz	WiZ
+6C2990	wiz	WiZ Connected Lighting Company Limited
+CC4085	wiz	WiZ
+D8A011	wiz	WiZ
+48E1E9	meross	Chengdu Meross Technology Co., Ltd.
+24DFA7	broadlink	Hangzhou BroadLink Technology Co.,Ltd
+A043B0	broadlink	Hangzhou BroadLink Technology Co.,Ltd
+B4430D	broadlink	Broadlink Pty Ltd
+E81656	broadlink	Hangzhou BroadLink Technology Co.,Ltd
+E87072	broadlink	Hangzhou BroadLink Technology Co.,Ltd
+EC0BAE	broadlink	Hangzhou BroadLink Technology Co.,Ltd
+446132	ecobee	ecobee inc
+ECE512	tado	tado GmbH
+70EE50	netatmo	Netatmo
+9013DA	athom	Athom B.V.
+AC1702	fibaro	Fibar Group sp. z o.o.
+24FD5B	smartthings	SmartThings, Inc.
+504F94	loxone	Loxone Electronics GmbH
+083A8D	espressif	Espressif Inc.
+083AF2	espressif	Espressif Inc.
+08B61F	espressif	Espressif Inc.
+08D1F9	espressif	Espressif Inc.
+08F9E0	espressif	Espressif Inc.
+0C8B95	espressif	Espressif Inc.
+0CB815	espressif	Espressif Inc.
+0CDC7E	espressif	Espressif Inc.
+10061C	espressif	Espressif Inc.
+10521C	espressif	Espressif Inc.
+1091A8	espressif	Espressif Inc.
+1097BD	espressif	Espressif Inc.
+142B2F	espressif	Espressif Inc.
+188B0E	espressif	Espressif Inc.
+18FE34	espressif	Espressif Inc.
+1C9DC2	espressif	Espressif Inc.
+240AC4	espressif	Espressif Inc.
+244CAB	espressif	Espressif Inc.
+24587C	espressif	Espressif Inc.
+2462AB	espressif	Espressif Inc.
+246F28	espressif	Espressif Inc.
+24A160	espressif	Espressif Inc.
+24B2DE	espressif	Espressif Inc.
+24D7EB	espressif	Espressif Inc.
+24DCC3	espressif	Espressif Inc.
+2C3AE8	espressif	Espressif Inc.
+2CF432	espressif	Espressif Inc.
+3030F9	espressif	Espressif Inc.
+308398	espressif	Espressif Inc.
+30AEA4	espressif	Espressif Inc.
+30C6F7	espressif	Espressif Inc.
+30C922	espressif	Espressif Inc.
+348518	espressif	Espressif Inc.
+34865D	espressif	Espressif Inc.
+349454	espressif	Espressif Inc.
+34987A	espressif	Espressif Inc.
+34AB95	espressif	Espressif Inc.
+34B472	espressif	Espressif Inc.
+34B7DA	espressif	Espressif Inc.
+3C6105	espressif	Espressif Inc.
+3C71BF	espressif	Espressif Inc.
+3C8427	espressif	Espressif Inc.
+3CE90E	espressif	Espressif Inc.
+4022D8	espressif	Espressif Inc.
+404CCA	espressif	Espressif Inc.
+409151	espressif	Espressif Inc.
+40F520	espressif	Espressif Inc.
+441793	espressif	Espressif Inc.
+4827E2	espressif	Espressif Inc.
+4831B7	espressif	Espressif Inc.
+483FDA	espressif	Espressif Inc.
+485519	espressif	Espressif Inc.
+48CA43	espressif	Espressif Inc.
+48E729	espressif	Espressif Inc.
+4C11AE	espressif	Espressif Inc.
+4C7525	espressif	Espressif Inc.
+4CEBD6	espressif	Espressif Inc.
+500291	espressif	Espressif Inc.
+543204	espressif	Espressif Inc.
+5443B2	espressif	Espressif Inc.
+545AA6	espressif	Espressif Inc.
+58BF25	espressif	Espressif Inc.
+58CF79	espressif	Espressif Inc.
+5CCF7F	espressif	Espressif Inc.
+600194	espressif	Espressif Inc.
+6055F9	espressif	Espressif Inc.
+64B708	espressif	Espressif Inc.
+64E833	espressif	Espressif Inc.
+686725	espressif	Espressif Inc.
+68B6B3	espressif	Espressif Inc.
+68C63A	espressif	Espressif Inc.
+6CB456	espressif	Espressif Inc.
+70039F	espressif	Espressif Inc.
+70041D	espressif	Espressif Inc.
+70B8F6	espressif	Espressif Inc.
+744DBD	espressif	Espressif Inc.
+782184	espressif	Espressif Inc.
+78E36D	espressif	Espressif Inc.
+7C7398	espressif	Espressif Inc.
+7C87CE	espressif	Espressif Inc.
+7C9EBD	espressif	Espressif Inc.
+7CDFA1	espressif	Espressif Inc.
+80646F	espressif	Espressif Inc.
+806599	espressif	Espressif Inc.
+807D3A	espressif	Espressif Inc.
+840D8E	espressif	Espressif Inc.
+84CCA8	espressif	Espressif Inc.
+84F3EB	espressif	Espressif Inc.
+84F703	espressif	Espressif Inc.
+84FCE6	espressif	Espressif Inc.
+8C4B14	espressif	Espressif Inc.
+8CAAB5	espressif	Espressif Inc.
+8CCE4E	espressif	Espressif Inc.
+90380C	espressif	Espressif Inc.
+9097D5	espressif	Espressif Inc.
+943CC6	espressif	Espressif Inc.
+94B555	espressif	Espressif Inc.
+94B97E	espressif	Espressif Inc.
+94E686	espressif	Espressif Inc.
+98CDAC	espressif	Espressif Inc.
+98F4AB	espressif	Espressif Inc.
+9C9C1F	espressif	Espressif Inc.
+A020A6	espressif	Espressif Inc.
+A0764E	espressif	Espressif Inc.
+A0A3B3	espressif	Espressif Inc.
+A0B765	espressif	Espressif Inc.
+A0DD6C	espressif	Espressif Inc.
+A47B9D	espressif	Espressif Inc.
+A4CF12	espressif	Espressif Inc.
+A4E57C	espressif	Espressif Inc.
+A8032A	espressif	Espressif Inc.
+A842E3	espressif	Espressif Inc.
+A848FA	espressif	Espressif Inc.
+AC0BFB	espressif	Espressif Inc.
+AC67B2	espressif	Espressif Inc.
+ACD074	espressif	Espressif Inc.
+B0A732	espressif	Espressif Inc.
+B0B21C	espressif	Espressif Inc.
+B48A0A	espressif	Espressif Inc.
+B4E62D	espressif	Espressif Inc.
+B8D61A	espressif	Espressif Inc.
+B8F009	espressif	Espressif Inc.
+BCDDC2	espressif	Espressif Inc.
+BCFF4D	espressif	Espressif Inc.
+C049EF	espressif	Espressif Inc.
+C04E30	espressif	Espressif Inc.
+C44F33	espressif	Espressif Inc.
+C45BBE	espressif	Espressif Inc.
+C4D8D5	espressif	Espressif Inc.
+C4DD57	espressif	Espressif Inc.
+C4DEE2	espressif	Espressif Inc.
+C82B96	espressif	Espressif Inc.
+C82E18	espressif	Espressif Inc.
+C8C9A3	espressif	Espressif Inc.
+C8F09E	espressif	Espressif Inc.
+CC50E3	espressif	Espressif Inc.
+CC7B5C	espressif	Espressif Inc.
+CC8DA2	espressif	Espressif Inc.
+CCDBA7	espressif	Espressif Inc.
+D0EF76	espressif	Espressif Inc.
+D48AFC	espressif	Espressif Inc.
+D4D4DA	espressif	Espressif Inc.
+D4F98D	espressif	Espressif Inc.
+D8132A	espressif	Espressif Inc.
+D8A01D	espressif	Espressif Inc.
+D8BC38	espressif	Espressif Inc.
+D8BFC0	espressif	Espressif Inc.
+D8F15B	espressif	Espressif Inc.
+DC4F22	espressif	Espressif Inc.
+DC5475	espressif	Espressif Inc.
+DCDA0C	espressif	Espressif Inc.
+E05A1B	espressif	Espressif Inc.
+E09806	espressif	Espressif Inc.
+E0E2E6	espressif	Espressif Inc.
+E465B8	espressif	Espressif Inc.
+E831CD	espressif	Espressif Inc.
+E868E7	espressif	Espressif Inc.
+E86BEA	espressif	Espressif Inc.
+E89F6D	espressif	Espressif Inc.
+E8DB84	espressif	Espressif Inc.
+EC6260	espressif	Espressif Inc.
+EC64C9	espressif	Espressif Inc.
+EC94CB	espressif	Espressif Inc.
+ECDA3B	espressif	Espressif Inc.
+ECFABC	espressif	Espressif Inc.
+F008D1	espressif	Espressif Inc.
+F0F5BD	espressif	Espressif Inc.
+F412FA	espressif	Espressif Inc.
+F4CFA2	espressif	Espressif Inc.
+FCB467	espressif	Espressif Inc.
+FCE8C0	espressif	Espressif Inc.
+FCF5C4	espressif	Espressif Inc.
+4CB9EA	irobot	iRobot Corporation
+501479	irobot	iRobot Corporation
+B04A39	roborock	Beijing Roborock Technology Co., Ltd.
+70C932	dreame	Dreame Technology (Suzhou) Limited
+446FF8	dyson	Dyson Limited
+C8FF77	dyson	Dyson Limited
+001D63	miele	Miele & Cie. KG
+40B02F	miele	Miele & Cie. KG
+38B4D3	bsh	BSH Hausgeraete GmbH
+68A40E	bsh	BSH Hausgeräte GmbH
+745D43	bsh	BSH Hausgeraete GmbH
+C8D778	bsh	BSH Hausgeraete GmbH
+0024E4	withings	Withings
+A47EFA	withings	Withings
+0015BB	sma	SMA Solar Technology AG
+0003AC	fronius	Fronius Schweissmaschinen
+001DC0	enphase	Enphase Energy
+002702	solaredge	SolarEdge Technologies
+84D6C5	solaredge	SolarEdge Technologies
+F0C1CE	goodwe	GoodWe Technologies CO., Ltd
+AC199F	sungrow	SUNGROW POWER SUPPLY CO.,LTD.
+0020C9	victron	VICTRON BV
+7CBAC0	evbox	EVBox BV
+2897B8	myenergi	myenergi Ltd
+0060B5	keba	KEBA GmbH
+000000	xerox	XEROX CORPORATION
+000001	xerox	XEROX CORPORATION
+000002	xerox	XEROX CORPORATION
+000003	xerox	XEROX CORPORATION
+000004	xerox	XEROX CORPORATION
+000005	xerox	XEROX CORPORATION
+000006	xerox	XEROX CORPORATION
+000007	xerox	XEROX CORPORATION
+000008	xerox	XEROX CORPORATION
+000009	xerox	XEROX CORPORATION
+0000AA	xerox	XEROX CORPORATION
+9C934E	xerox	Xerox Corporation
+E84DEC	xerox	Xerox Corporation
+000400	lexmark	LEXMARK INTERNATIONAL, INC.
+002000	lexmark	LEXMARK INTERNATIONAL, INC.
+0021B7	lexmark	LEXMARK INTERNATIONAL, INC.
+0084ED	lexmark	LEXMARK INTERNATIONAL, INC.
+788C77	lexmark	LEXMARK INTERNATIONAL, INC.
+D4F0C9	kyocera-docs	KYOCERA Document Solutions Inc.
+001BA9	brother	Brother industries, LTD.
+008077	brother	Brother industries, LTD.
+30055C	brother	Brother industries, LTD.
+3C2AF4	brother	Brother Industries, LTD.
+94DDF8	brother	Brother Industries, LTD.
+B42200	brother	Brother Industries, LTD.
+000048	epson	Seiko Epson Corporation
+0026AB	epson	Seiko Epson Corporation
+381A52	epson	Seiko Epson Corporation
+389D92	epson	Seiko Epson Corporation
+44D244	epson	Seiko Epson Corporation
+50579C	epson	Seiko Epson Corporation
+64C6D2	epson	Seiko Epson Corporation
+64EB8C	epson	Seiko Epson Corporation
+6855D4	epson	Seiko Epson Corporation
+9CAED3	epson	Seiko Epson Corporation
+A4D73C	epson	Seiko Epson Corporation
+A4EE57	epson	Seiko Epson Corporation
+AC1826	epson	Seiko Epson Corporation
+B0E892	epson	Seiko Epson Corporation
+DCCD2F	epson	Seiko Epson Corporation
+E0BB9E	epson	Seiko Epson Corporation
+F82551	epson	Seiko Epson Corporation
+F8D027	epson	Seiko Epson Corporation
+000569	vm-vmware	VMware, Inc.
+000C29	vm-vmware	VMware, Inc.
+001C14	vm-vmware	VMware, Inc.
+005056	vm-vmware	VMware, Inc.
+00155D	vm-hyperv	Microsoft Corporation
+080027	vm-virtualbox	PCS Systemtechnik GmbH
+001C42	vm-parallels	Parallels, Inc.
+00163E	vm-xen	Xensource, Inc.

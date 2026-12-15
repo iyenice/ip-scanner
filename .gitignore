@@ -1,0 +1,13 @@
+# Build output
+IPScanner.exe
+*.exe
+!res/*.exe
+# Files IP Scanner writes next to the exe at run time
+IPScanner-profiles.json
+IPScanner-profiles/
+IPScanner-reports/
+IPScanner-exports/
+IPScanner-window/
+IPScanner-session.txt
+IPScanner-errors.log
+*.tmp
