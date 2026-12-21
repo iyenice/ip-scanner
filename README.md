@@ -260,5 +260,5 @@ No telemetry, no update checks, nothing else.
 
 ## Release notes
 
-### 1.0.0 (21 Dec 2026)
+### 1.0.0 (22 Dec 2026)
 First public release.

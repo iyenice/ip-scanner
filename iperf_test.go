@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -201,6 +202,14 @@ func realServer(t *testing.T) int {
 		// A UDP probe would not hold the server; look for the listening port in /proc.
 		if b, _ := os.ReadFile("/proc/net/tcp"); bytes.Contains(b, []byte(fmt.Sprintf(":%04X 00000000:0000 0A", port))) {
 			return port
+		}
+		if runtime.GOOS == "windows" {
+			b, _ := exec.Command("netstat", "-an", "-p", "TCP").Output()
+			for _, l := range strings.Split(string(b), "\n") {
+				if strings.Contains(l, "127.0.0.1:"+strconv.Itoa(port)+" ") && strings.Contains(l, "0.0.0.0:0") {
+					return port
+				}
+			}
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
