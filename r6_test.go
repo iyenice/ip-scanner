@@ -175,6 +175,9 @@ func TestR6DeviceFirstKnownByIP(t *testing.T) {
 	if m := k.metaAll(withMAC); m.Custom != "Boiler" || !m.Trusted {
 		t.Errorf("name and trust lost: %+v", m)
 	}
+	if len(k.Devices) != 1 {
+		t.Errorf("%d entries for one device", len(k.Devices))
+	}
 	// Later another device gets that address: it is new, and it is not the boiler.
 	other := &Host{IP: "192.0.2.50", MAC: "00:11:32:00:00:51", Up: true}
 	if m := k.metaAll(other); !k.isNew(other) || m.Custom != "" || m.Trusted {
@@ -257,5 +260,30 @@ func TestR6DNSUnderscoreNames(t *testing.T) {
 		if _, err := queryName(n, 16); err == nil {
 			t.Errorf("%q accepted", n)
 		}
+	}
+}
+
+// The answer for the old network comes in after the PC has moved to another one.
+func TestR6LatePublicIPOfTheOldNetwork(t *testing.T) {
+	fakeNet(t, map[string]string{})
+	app, _ := newProfileApp(t)
+	app.settings.PublicIP = true
+	old := fetchPublicIPFn
+	t.Cleanup(func() { fetchPublicIPFn = old })
+	set := func(gw string) {
+		app.mu.Lock()
+		app.adapters = []Adapter{{ID: "Wi-Fi", Prefix: "192.0.2.0/24", Gateway: gw}}
+		app.mu.Unlock()
+	}
+	set("192.0.2.1")
+	fetchPublicIPFn = func(context.Context) (string, error) {
+		fetchPublicIPFn = func(context.Context) (string, error) { return "203.0.113.2", nil }
+		set("192.0.2.254")
+		app.refreshPublicIP() // the new network answers first
+		return "203.0.113.1", nil
+	}
+	app.refreshPublicIP()
+	if app.publicIP != "203.0.113.2" {
+		t.Fatalf("shows %s, the address of the network it left", app.publicIP)
 	}
 }

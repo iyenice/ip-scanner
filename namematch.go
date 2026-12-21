@@ -294,7 +294,7 @@ func (k *KnownDB) findOrMergeLocked(h *Host) *KnownDevice {
 
 // nameMatch (s.mu held): the known entry a private-MAC device matches by name, if any.
 func (s *Scanner) nameMatch(h *Host) (string, *KnownDevice) {
-	if s.st.Running {
+	if s.st.Running && !s.listDone {
 		return "", nil // only after discovery: "two online at once" needs the whole list (RV-nm2)
 	}
 	name := distinctiveName(h)

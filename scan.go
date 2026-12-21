@@ -88,6 +88,8 @@ type Scanner struct {
 	onNames map[string][]string // distinctive name -> MACs
 	onMACs  map[string]bool
 
+	listDone bool // the running scan has found all it will find: matching by name may start
+
 	// live counters of the running scan
 	discDone    atomic.Int64
 	portsDone   atomic.Int64
@@ -266,6 +268,7 @@ func (s *Scanner) StartRange(req ScanRequest, env scanEnv) error {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
+	s.listDone = false
 	s.done = make(chan struct{})
 	s.prev = s.hosts // the last result: monitor targets and identity ports while this one is built
 	s.hosts = map[string]*Host{}
@@ -345,6 +348,7 @@ func (s *Scanner) StartHost(ip string, ports []int, env scanEnv) error {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
+	s.listDone = false
 	s.done = make(chan struct{})
 	prev := s.st
 	s.st = Status{Running: true, Kind: "host", Target: ip, Phase: "scanning", Started: time.Now(), Total: 1,
@@ -387,6 +391,7 @@ func (s *Scanner) StartHost(ip string, ports []int, env scanEnv) error {
 func (s *Scanner) finish(ctx context.Context, watch bool) {
 	finished := ctx.Err() == nil
 	s.mu.Lock()
+	s.listDone = true
 	elapsed := time.Since(s.st.Started).Seconds()
 	hs := make([]*Host, 0, len(s.hosts))
 	for _, h := range s.hosts {

@@ -750,9 +750,9 @@ func (a *App) publicIPAfterNetworkChange() {
 
 func (a *App) refreshPublicIP() {
 	a.mu.Lock()
-	on := a.settings.PublicIP
+	on, net := a.settings.PublicIP, internetNet(a.adapters)
 	if on {
-		a.publicNet = internetNet(a.adapters)
+		a.publicNet = net
 	}
 	a.mu.Unlock()
 	if !on {
@@ -763,8 +763,8 @@ func (a *App) refreshPublicIP() {
 	ip, err := fetchPublicIPFn(ctx)
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if !a.settings.PublicIP {
-		return
+	if !a.settings.PublicIP || a.publicNet != net {
+		return // turned off, or this is the late answer of the network the PC has left
 	}
 	a.publicIP = ip
 	a.publicEr = ""
