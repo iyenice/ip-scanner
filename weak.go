@@ -275,18 +275,21 @@ func parseRFBSecurity(minor int, b []byte) (none bool, err error) {
 	return false, nil
 }
 
+var vncNoAuthFn = checkVNCNoAuth
+
 // checkVNCNoAuth reads the VNC greeting and security types, then hangs up without choosing one.
-func checkVNCNoAuth(ctx context.Context, ip string, port int) bool {
+// ok is false when the port gave no usable answer: then nothing is known.
+func checkVNCNoAuth(ctx context.Context, ip string, port int) (none, ok bool) {
 	d := net.Dialer{Timeout: 2 * time.Second}
 	c, err := d.DialContext(ctx, "tcp", net.JoinHostPort(ip, strconv.Itoa(port)))
 	if err != nil {
-		return false
+		return false, false
 	}
 	defer c.Close()
 	_ = c.SetDeadline(time.Now().Add(3 * time.Second))
 	ver := make([]byte, 12)
 	if _, err := io.ReadFull(c, ver); err != nil || !bytes.HasPrefix(ver, []byte("RFB ")) {
-		return false
+		return false, false
 	}
 	minor, _ := strconv.Atoi(strings.TrimLeft(string(ver[8:11]), "0"))
 	if minor > 8 || minor == 0 {
@@ -296,12 +299,12 @@ func checkVNCNoAuth(ctx context.Context, ip string, port int) bool {
 		minor = 3
 	}
 	if _, err := c.Write([]byte(fmt.Sprintf("RFB 003.%03d\n", minor))); err != nil {
-		return false
+		return false, false
 	}
 	buf := make([]byte, 64)
 	n, _ := io.ReadAtLeast(c, buf, 1)
-	none, _ := parseRFBSecurity(minor, buf[:n])
-	return none
+	none, err = parseRFBSecurity(minor, buf[:n])
+	return none, err == nil
 }
 
 // ---- weak spot list ----

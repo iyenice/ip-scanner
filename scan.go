@@ -215,6 +215,7 @@ func (s *Scanner) load(lr *LastResult) {
 	s.st = lr.Status
 	s.st.Running = false
 	s.st.Phase = "loaded"
+	s.st.Refreshing, s.st.RefreshLeft = false, 0 // closed meanwhile: nothing is being refreshed now
 	s.rev++
 }
 
@@ -485,8 +486,7 @@ func (s *Scanner) finish(ctx context.Context, watch bool) {
 	if s.logEvent != nil {
 		if !first {
 			for _, h := range fresh {
-				desc := firstNonEmpty(h.Custom, h.Name, h.Vendor, "unknown maker")
-				evs = append(evs, Event{Kind: "new", IP: h.IP, Text: "Unknown device joined: " + h.IP + " · " + desc})
+				evs = append(evs, newDeviceEvent(h))
 			}
 		}
 		for _, e := range evs {
@@ -502,6 +502,12 @@ func (s *Scanner) finish(ctx context.Context, watch bool) {
 		s.mu.Unlock()
 		s.onFinish(cp)
 	}
+}
+
+// newDeviceEvent: logged once per device and session (logEventTo).
+func newDeviceEvent(h *Host) Event {
+	desc := firstNonEmpty(h.Custom, h.Name, h.Vendor, "unknown maker")
+	return Event{Kind: "new", IP: h.IP, device: deviceKey(h), Text: "Unknown device joined: " + h.IP + " · " + desc}
 }
 
 func contains(list []string, v string) bool {
@@ -1434,10 +1440,10 @@ func (s *Scanner) grabBanners(ctx context.Context, ip string, open []int) {
 			})
 		case strings.Contains(sv.Label, "VNC"):
 			run(func() {
-				if checkVNCNoAuth(ctx, ip, p) {
+				if none, ok := vncNoAuthFn(ctx, ip, p); ok {
 					s.update(ip, func(h *Host) {
 						if hp := h.hasOpen(p); hp != nil {
-							hp.NoAuth = true
+							hp.NoAuth = none
 						}
 					})
 				}
@@ -1485,6 +1491,7 @@ var (
 // runHost rescans one device and merges the outcome into the results.
 func (s *Scanner) runHost(ctx context.Context, a netip.Addr, ports []int, env scanEnv) {
 	ip := a.String()
+	s.update(ip, func(h *Host) { h.markNamesOld() }) // a name answered now replaces the earlier one
 	old := s.host(ip)
 	nu := s.discover(ctx, a, env)
 	if nu == nil || ctx.Err() != nil {

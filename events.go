@@ -25,6 +25,8 @@ type Event struct {
 	Kind string    `json:"kind"` // new, offline, online, conflict, inet-down, inet-up, gw-down, gw-up, port, profile
 	IP   string    `json:"ip,omitempty"`
 	Text string    `json:"text"`
+
+	device string // "new" events: the device's key, not saved
 }
 
 // Level for the coloured dot: "bad", "warn" or "good".

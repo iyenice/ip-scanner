@@ -1,7 +1,9 @@
 package main
 
 import (
+	"maps"
 	"net/netip"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -70,18 +72,19 @@ type Host struct {
 	Services []string   `json:"services,omitempty"` // mDNS/UPnP services ("AirPlay", "Google Cast"...)
 	Ports    []Port     `json:"ports"`
 	// 1.2.0 (public): how sure the type is and why; hand-set and learned types.
-	Confidence   string   `json:"confidence,omitempty"` // certain | likely | guess
-	Evidence     []string `json:"evidence,omitempty"`   // plain sentences behind the type
-	Product      string   `json:"product,omitempty"`    // product line where it is safe to say ("PlayStation")
-	AutoType     string   `json:"autoType,omitempty"`   // what the classifier says (differs when set by hand or learned)
-	AutoConf     string   `json:"autoConfidence,omitempty"`
-	TypeSource   string   `json:"typeSource,omitempty"` // "" automatic, "user", "learned"
-	UserType     string   `json:"-"`                    // from known-devices.json
-	LearnedType  string   `json:"-"`                    // from a learned rule (learned-types.json)
-	LearnedFrom  string   `json:"-"`
-	autoEv       []string // the classifier's evidence (nil: not classified yet)
-	identPorts   []int    // open TCP ports from the last port scan, when this one had none (identity only)
-	nameMatchKey string   // known entry this private-MAC device matched by name (merged when saved)
+	Confidence   string             `json:"confidence,omitempty"` // certain | likely | guess
+	Evidence     []string           `json:"evidence,omitempty"`   // plain sentences behind the type
+	Product      string             `json:"product,omitempty"`    // product line where it is safe to say ("PlayStation")
+	AutoType     string             `json:"autoType,omitempty"`   // what the classifier says (differs when set by hand or learned)
+	AutoConf     string             `json:"autoConfidence,omitempty"`
+	TypeSource   string             `json:"typeSource,omitempty"` // "" automatic, "user", "learned"
+	UserType     string             `json:"-"`                    // from known-devices.json
+	LearnedType  string             `json:"-"`                    // from a learned rule (learned-types.json)
+	LearnedFrom  string             `json:"-"`
+	autoEv       []string           // the classifier's evidence (nil: not classified yet)
+	oldNames     map[NameEntry]bool // names from an earlier look, not heard again yet
+	identPorts   []int              // open TCP ports from the last port scan, when this one had none (identity only)
+	nameMatchKey string             // known entry this private-MAC device matched by name (merged when saved)
 	// NameMatched: the earlier address of a private-MAC device recognised by its name.
 	NameMatched string `json:"nameMatched,omitempty"`
 	// TrustPending: matched by name to a device that was trusted; tick Trusted to confirm (RV10).
@@ -114,11 +117,48 @@ func (h *Host) addName(source, name string) {
 	}
 	for _, n := range h.Names {
 		if n.Source == source && strings.EqualFold(n.Name, name) {
+			if h.oldNames[n] { // still called that: other earlier names of the slot are not it
+				delete(h.oldNames, n)
+				h.dropOldName(source, name)
+				h.pickName()
+			}
 			return
 		}
 	}
+	h.dropOldName(source, name)
 	h.Names = append(h.Names, NameEntry{source, name})
 	h.pickName()
+}
+
+// nameSlot: names of one slot replace each other when a device is renamed. A device has one
+// NetBIOS name, one DNS name and so on. Bonjour has two: the host name (".local") and the
+// friendly name. Web page titles differ per port and never replace each other.
+func nameSlot(n NameEntry) string {
+	switch {
+	case n.Source == "http":
+		return ""
+	case n.Source == "mdns" && strings.HasSuffix(strings.ToLower(n.Name), ".local"):
+		return "mdns.local"
+	}
+	return n.Source
+}
+
+// markNamesOld: the names known so far are from an earlier look (the device cache, or before a
+// rescan); the first fresh name of the same slot replaces them.
+func (h *Host) markNamesOld() {
+	h.oldNames = map[NameEntry]bool{}
+	for _, n := range h.Names {
+		h.oldNames[n] = true
+	}
+}
+
+// dropOldName: a fresh name arrived; earlier ones of its slot go (the device was renamed).
+func (h *Host) dropOldName(source, name string) {
+	slot := nameSlot(NameEntry{source, name})
+	if len(h.oldNames) == 0 || slot == "" {
+		return
+	}
+	h.Names = slices.DeleteFunc(slices.Clone(h.Names), func(n NameEntry) bool { return h.oldNames[n] && nameSlot(n) == slot })
 }
 
 func (h *Host) addService(s string) {
@@ -310,6 +350,7 @@ func (h *Host) addConflict(c ConflictMAC) bool {
 func (h *Host) clone() *Host {
 	c := *h
 	c.Names = append([]NameEntry(nil), h.Names...)
+	c.oldNames = maps.Clone(h.oldNames)
 	c.Via = append([]string(nil), h.Via...)
 	c.Services = append([]string(nil), h.Services...)
 	c.Ports = append([]Port{}, h.Ports...)
@@ -382,14 +423,16 @@ func mergeHost(old, nu *Host, scanned []int) *Host {
 		m.addVia(v)
 	}
 	for _, n := range nu.Names {
-		m.addName(n.Source, n.Name)
+		if !nu.oldNames[n] {
+			m.addName(n.Source, n.Name)
+		}
 	}
 	for _, s := range nu.Services {
 		m.addService(s)
 	}
 	if len(scanned) > 0 {
 		// A port scan also re-checks the UDP services and the SMBv1 test.
-		m.SMB1 = nu.SMB1
+		m.SMB1, m.SNMP = nu.SMB1, nu.SNMP
 		in := make(map[int]bool, len(scanned))
 		for _, p := range scanned {
 			in[p] = true

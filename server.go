@@ -782,7 +782,7 @@ func (a *App) refreshIGD() *IGDResult {
 		return nil
 	}
 	a.igdBusy = true
-	ids := a.settings.Adapters
+	ids, gen := a.settings.Adapters, a.profGen
 	a.mu.Unlock()
 	env := a.env(ids, 400)
 	gws := map[string]bool{}
@@ -798,7 +798,9 @@ func (a *App) refreshIGD() *IGDResult {
 		res.Mappings = []PortMapping{} // the page iterates it
 	}
 	a.mu.Lock()
-	a.igd = &res
+	if a.profGen == gen { // else it is the router of the network the PC was on before
+		a.igd = &res
+	}
 	a.igdBusy = false
 	a.mu.Unlock()
 	return &res

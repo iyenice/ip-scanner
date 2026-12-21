@@ -387,7 +387,8 @@ func queryName(name string, qtype uint16) (string, error) {
 			return reverseName(a), nil
 		}
 	}
-	if name == "" || len(name) > 253 || !isHostname(name) {
+	// Record names may have underscores (_dmarc.example.com, _sip._tcp.example.com); hosts may not.
+	if name == "" || len(name) > 253 || !isHostname(strings.ReplaceAll(name, "_", "x")) {
 		return "", errors.New("Enter a name such as plex.tv (or an IP address for PTR)")
 	}
 	return name, nil

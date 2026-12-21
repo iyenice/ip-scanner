@@ -270,7 +270,7 @@ func loadLast(dir string) (*LastResult, error) {
 		return nil, errors.New("too many hosts in last result")
 	}
 	for _, h := range lr.Hosts {
-		if h == nil || !h.addr().Is4() {
+		if h == nil || !h.addr().IsValid() { // IPv4, or a device seen only over IPv6
 			return nil, errors.New("bad host in last result")
 		}
 		if h.Ports == nil {
@@ -620,7 +620,14 @@ func (k *KnownDB) add(hosts []*Host, onlyKnown bool) {
 		}
 		key := deviceKey(h)
 		d := k.Devices[key]
-		if d == nil && k.lookupLocked(h) == nil {
+		if old := k.Devices["ip:"+h.IP]; d == nil && h.MAC != "" && old != nil && old.MAC == "" {
+			// First seen without a MAC, now with it: the entry moves to the MAC. Left under the
+			// address, it would hand its name and trust to the next device that gets the address.
+			d = old
+			k.Devices[key] = d
+			delete(k.Devices, "ip:"+h.IP)
+		}
+		if d == nil {
 			// A private-MAC device known under an earlier address: recognised by its name.
 			if name := distinctiveName(h); name != "" && names[name] == 1 {
 				if oldKey, old := k.byNameLocked(name, online, h); old != nil && old.MAC != h.MAC {

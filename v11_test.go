@@ -329,10 +329,10 @@ func fakeVNC(t *testing.T, types []byte) int {
 }
 
 func TestVNC(t *testing.T) {
-	if !checkVNCNoAuth(context.Background(), "127.0.0.1", fakeVNC(t, []byte{2, 1})) {
+	if none, _ := checkVNCNoAuth(context.Background(), "127.0.0.1", fakeVNC(t, []byte{2, 1})); !none {
 		t.Error("None not detected")
 	}
-	if checkVNCNoAuth(context.Background(), "127.0.0.1", fakeVNC(t, []byte{2})) {
+	if none, _ := checkVNCNoAuth(context.Background(), "127.0.0.1", fakeVNC(t, []byte{2})); none {
 		t.Error("password-only server flagged")
 	}
 	if n, _ := parseRFBSecurity(3, []byte{0, 0, 0, 1}); !n {

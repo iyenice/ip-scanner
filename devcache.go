@@ -248,6 +248,7 @@ func (e *CacheEntry) applyIdentity(h *Host) {
 	for _, n := range e.Names {
 		h.addName(n.Source, n.Name)
 	}
+	h.markNamesOld()
 	if h.Model == "" {
 		h.Model = e.Model
 	}

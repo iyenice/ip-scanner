@@ -51,7 +51,7 @@ func (a *App) logEventTo(ev *EventLog, e Event) {
 		if a.announced == nil {
 			a.announced = map[string]bool{}
 		}
-		k := ev.path + "|" + e.IP
+		k := ev.path + "|" + firstNonEmpty(e.device, e.IP)
 		seen := a.announced[k]
 		a.announced[k] = true
 		a.mu.Unlock()

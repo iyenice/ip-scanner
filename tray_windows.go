@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"sync"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -73,6 +74,7 @@ type trayState struct {
 	balloonText    string
 	balloonArg     string
 	lastArg        string
+	gone           chan struct{} // closed when the icon is removed and the window's thread has ended
 	taskbarCreated uintptr
 }
 
@@ -219,7 +221,7 @@ func platformTrayStart(onCmd func(cmd, arg string)) error {
 		runtime.LockOSThread()
 		defer runtime.UnlockOSThread()
 		trayMu.Lock()
-		t := &trayState{onCmd: onCmd, monitoring: trayMonitoring}
+		t := &trayState{onCmd: onCmd, monitoring: trayMonitoring, gone: make(chan struct{})}
 		trayMu.Unlock()
 		hinst, _, _ := procGetModuleHandleW.Call(0)
 		cls := utf16p("IPScannerTrayWindow")
@@ -262,6 +264,7 @@ func platformTrayStart(onCmd func(cmd, arg string)) error {
 			theTray = nil
 		}
 		trayMu.Unlock()
+		close(t.gone)
 	}()
 	return <-ready
 }
@@ -303,5 +306,11 @@ func platformTraySetMonitoring(on bool) {
 func platformTrayStop() {
 	if t := currentTray(); t != nil {
 		procPostMessageW.Call(t.hwnd, wmTrayStop, 0, 0)
+		// Wait until the icon is gone: the exe may end right after this (a dead icon would stay
+		// in the tray), or watching may be turned on again at once (it needs a new icon).
+		select {
+		case <-t.gone:
+		case <-time.After(2 * time.Second): // its menu is open
+		}
 	}
 }

@@ -175,6 +175,10 @@ func loadProfiles(root string) (*ProfilesFile, error) {
 		if rb := profilesFromFolders(root); rb != nil {
 			return rb, saveProfiles(root, rb)
 		}
+	} else if rb := profilesFromFolders(root); rb != nil {
+		// The list is gone but its profiles are there: list them again instead of starting over.
+		_ = saveProfiles(root, rb) // read-only or a full disk: this session works all the same
+		return rb, nil
 	}
 	return migrateToProfiles(root)
 }

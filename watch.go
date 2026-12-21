@@ -135,12 +135,11 @@ func (w *Watcher) scanNow() {
 	}()
 	a := w.app
 	a.mu.Lock()
-	s := a.settings
+	s, main := a.settings, a.scanner // together: a switch in between would mix two networks
 	gen := a.profGen
 	a.mu.Unlock()
 	env := a.env(s.Adapters, s.TimeoutMs)
 	rng, _ := effectiveRange(s.Range, env.adapters) // the saved range, unless the PC is on another network now
-	main := a.sc()
 	sc := newScanner(main.known)
 	sc.cache, sc.cacheMaxAge = main.cache, main.cacheMaxAge // watch scans use the device cache too
 	sc.logEvent = main.logEvent                             // the profile's own event log

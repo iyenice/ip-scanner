@@ -1060,33 +1060,40 @@ function riskNote() {
 
 // ---- custom name and notes (saved on blur) ----
 function renderMeta(h) {
+  $("dMeta").dataset.ip = h.ip; // the fields belong to this device, whatever is selected when they are saved
   $("dMeta").innerHTML = '<label class="sect" for="mName">Your name for this device</label>' +
     '<input id="mName" maxlength="80" placeholder="' + esc(h.name || "e.g. Living room TV") + '" value="' + esc(h.custom || "") + '">' +
     '<label class="sect" for="mNotes">Notes</label><textarea id="mNotes" maxlength="2000" placeholder="Where it is, who uses it, passwords are better kept elsewhere">' + esc(h.notes || "") + '</textarea><div class="saved" id="mSaved"></div>';
 }
 async function saveMeta() {
-  const h = SEL && hostBy(SEL); if (!h) return;
+  // Clicking another device selects it first and only then leaves the field: not SEL here.
+  const h = hostBy($("dMeta").dataset.ip); if (!h) return;
   const name = $("mName").value.trim(), notes = $("mNotes").value;
   if (name === (h.custom || "") && notes === (h.notes || "")) return;
   try {
     await api("/api/device/meta", {ip: h.ip, name, notes});
     h.custom = name; h.notes = notes;
-    $("mSaved").textContent = "Saved";
-    setTimeout(() => { if ($("mSaved")) $("mSaved").textContent = ""; }, 1500);
+    if ($("mSaved") && $("dMeta").dataset.ip === h.ip) {
+      $("mSaved").textContent = "Saved";
+      setTimeout(() => { if ($("mSaved")) $("mSaved").textContent = ""; }, 1500);
+    }
+    const cur = hostBy(h.ip); if (cur) { cur.custom = name; cur.notes = notes; } // the list may have been read again meanwhile
     renderTable(); renderDetail();
   } catch (e) { toast(e.message, true); }
 }
 
 // ---- live ping ----
-const PING = {ip: null, samples: [], timer: null, busy: false};
-function stopPing() { clearTimeout(PING.timer); PING.ip = null; PING.samples = []; const p = $("dPing"); if (p) { p.hidden = true; p.innerHTML = ""; } }
+const PING = {ip: null, samples: [], timer: null, gen: 0};
+function stopPing() { PING.gen++; clearTimeout(PING.timer); PING.ip = null; PING.samples = []; const p = $("dPing"); if (p) { p.hidden = true; p.innerHTML = ""; } }
 function startPing(ip) {
   stopPing(); PING.ip = ip; $("dPing").hidden = false; drawPing();
+  const gen = PING.gen; // off and on again: the earlier run ends
   const tick = async () => {
-    if (PING.ip !== ip) return;
+    if (PING.gen !== gen) return;
     const t0 = Date.now();
-    try { const r = await api("/api/ping?ip=" + encodeURIComponent(ip)); if (PING.ip !== ip) return; PING.samples.push({t: Date.now(), ms: r.ok ? r.ms : null}); }
+    try { const r = await api("/api/ping?ip=" + encodeURIComponent(ip)); if (PING.gen !== gen) return; PING.samples.push({t: Date.now(), ms: r.ok ? r.ms : null}); }
     catch (e) { /* IP Scanner did not answer: no measurement, not a lost ping */ }
+    if (PING.gen !== gen) return;
     const cut = Date.now() - 120000;
     PING.samples = PING.samples.filter(s => s.t >= cut);
     drawPing();
@@ -1511,7 +1518,8 @@ function wire() {
     if (e.key === "Enter") { SEL = tr.dataset.ip; renderTable(); renderDetail(); focusSel(); }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      const n = e.key === "ArrowDown" ? tr.nextElementSibling : tr.previousElementSibling;
+      const step = x => e.key === "ArrowDown" ? x.nextElementSibling : x.previousElementSibling;
+      let n = step(tr); while (n && !n.dataset.ip) n = step(n); // over the headings of the Groups view
       if (n) { SEL = n.dataset.ip; renderTable(); renderDetail(); focusSel(); }
     }
   });
