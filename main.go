@@ -83,6 +83,7 @@ type lifecycle struct {
 	beatLimit   time.Duration // visible pages
 	hiddenLimit time.Duration // hidden pages
 	suspended   bool          // window closed, still watching in the tray
+	lastCheck   time.Time     // of shouldExit
 }
 
 type pageBeat struct {
@@ -91,6 +92,9 @@ type pageBeat struct {
 	window bool // the page is in the Edge app window (its URL carries &w=1)
 	bye    bool
 }
+
+// sleepGap: shouldExit runs once a second; a gap this long means the PC was asleep.
+const sleepGap = 30 * time.Second
 
 const exitGrace = 4 * time.Second // a reload sends "bye" and then a new page's heartbeat
 
@@ -175,6 +179,17 @@ func (l *lifecycle) livePages(now time.Time) int {
 func (l *lifecycle) shouldExit(now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if !l.lastCheck.IsZero() && now.Sub(l.lastCheck) > sleepGap {
+		// The PC slept: the open pages could not send a heartbeat. Count from now, or a
+		// minimised window (one beat a minute) would look closed right after waking.
+		for _, p := range l.pages {
+			if !p.bye {
+				p.last = now
+			}
+		}
+		l.started = now
+	}
+	l.lastCheck = now
 	if l.suspended {
 		return false
 	}

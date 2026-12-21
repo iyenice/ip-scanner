@@ -183,7 +183,7 @@ func TestSweepTemps(t *testing.T) {
 		mk(prof, knownFile+".a1b2c3d4e5f6.tmp.bak", old), // other suffix
 		mk(prof, knownFile+".a1b2c3d4e5f.tmp", old),      // 11 hex
 		mk(prof, knownFile+".a1b2c3d4e5f60.tmp", old),    // 13 hex
-		mk(prof, knownFile+".A1B2C3D4E5F6.tmp", old),     // upper case: not ours
+		mk(prof, knownFile+".A9B9C9D9E9F9.tmp", old),     // upper case: not ours
 		mk(prof, knownFile+".a1b2c3d4e5fg.tmp", old),     // not hex
 		mk(prof, "notes.json.a1b2c3d4e5f6.tmp", old),     // another base name
 		mk(prof, "a1b2c3d4e5f6.tmp", old),                // no base name

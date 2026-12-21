@@ -1,0 +1,7 @@
+# The generated files are compared byte by byte: no line-ending conversion on Windows.
+* text=auto eol=lf
+*.gz binary
+*.bin binary
+*.syso binary
+*.ico binary
+*.png binary

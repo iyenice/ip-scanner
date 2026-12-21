@@ -134,15 +134,29 @@ func (h *Host) addService(s string) {
 	sort.Strings(h.Services)
 }
 
+func nameRank(source string) int {
+	switch source {
+	case "upnp", "ubiquiti":
+		return 0
+	case "netbios", "llmnr":
+		return 1
+	case "mdns":
+		return 2
+	case "snmp":
+		return 3
+	case "dns", "dns-router":
+		return 4
+	case "http":
+		return 5
+	}
+	return 50
+}
+
 // pickName chooses the display name: UPnP friendly name, NetBIOS, mDNS, DNS, web page title.
 func (h *Host) pickName() {
-	rank := map[string]int{"upnp": 0, "ubiquiti": 0, "netbios": 1, "llmnr": 1, "mdns": 2, "snmp": 3, "dns": 4, "dns-router": 4, "http": 5}
 	best, bestRank := "", 99
 	for _, n := range h.Names {
-		r, ok := rank[n.Source]
-		if !ok {
-			r = 50
-		}
+		r := nameRank(n.Source)
 		if r < bestRank {
 			best, bestRank = n.Name, r
 		}

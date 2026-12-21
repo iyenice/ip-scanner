@@ -993,7 +993,7 @@ function renderDetail() {
   if (foot !== PANE.foot) { $("dFoot").innerHTML = foot; PANE.foot = foot; }
 }
 
-// "checked 3 days ago" for TLS details that came from the device cache (1.0.1).
+// "checked 3 days ago" for TLS details that came from the device cache.
 function tlsAgeText(t) {
   const d = t && t.checkedAt ? new Date(t.checkedAt) : null;
   if (!d || isNaN(d) || d.getFullYear() < 2000) return "checked at an earlier scan";
@@ -1285,6 +1285,11 @@ function applyState(j) {
     if (typeof j.readOnly === "boolean") INFO.readOnly = j.readOnly; // may change while running (lock lost)
     if (j.lockOther && typeof j.lockOther === "object") INFO.lockOther = j.lockOther;
     INFO.lockGone = !!j.lockGone;
+    if (Array.isArray(j.storageErrors)) INFO.storageErrors = j.storageErrors;
+    if (typeof j.adapterSeq === "number") {
+      if (AD_SEQ !== null && j.adapterSeq !== AD_SEQ) reloadAdapters();
+      AD_SEQ = j.adapterSeq;
+    }
   }
   STATUS = j.status || {};
   if (j.hosts) { HOSTS = (j.hosts || []).filter(h => h && typeof h.ip === "string"); REV = j.rev; }
@@ -1295,14 +1300,32 @@ function applyState(j) {
     if (j.selectIP && hostBy(j.selectIP)) { SEL = j.selectIP; CF = null; FILTER = ""; $("flt").value = ""; renderCF(); setTimeout(scrollToSel, 50); }
   }
 }
+// The PC joined another network, or a VPN or cable came or went: show the adapters it has now.
+let AD_SEQ = null;
+async function reloadAdapters() {
+  let n;
+  try { n = await api("/api/info"); } catch (e) { return; }
+  const nets = () => selectedAdapterObjs().map(a => a.prefix).join();
+  const before = nets();
+  INFO.adapters = n.adapters || [];
+  const ids = selAdapters.filter(id => id === "*" || INFO.adapters.some(a => a.id === id));
+  const gone = !ids.length;
+  setAdapters(gone && INFO.adapters.length ? [(INFO.adapters.find(a => a.gateway) || INFO.adapters[0]).id] : gone ? selAdapters : ids, gone && INFO.adapters.length > 0);
+  // A range typed for another network stays unless the chosen adapters really moved.
+  if (nets() !== before && n.rangeNote && n.settings && n.settings.range) { $("rng").value = n.settings.range; showRangeNote(n.rangeNote); }
+}
+let lastState = "";
 async function poll() {
   clearTimeout(pollTimer);
   const gen = ++pollGen;
   try {
     const j = await api("/api/state?rev=" + REV);
     if (gen !== pollGen) return;
-    applyState(j);
-    renderAll();
+    // Nothing new since the last answer (the usual case while idle): nothing to draw.
+    const key = j.hosts ? "" : JSON.stringify(j);
+    if (!key || key !== lastState) { applyState(j); renderAll(); }
+    else { renderHeader(); renderBanners(); }
+    lastState = key;
   } catch (e) { /* the exe may be closing */ }
   if (gen !== pollGen) return;
   pollTimer = setTimeout(poll, STATUS.running ? 500 : 2000);
@@ -1707,7 +1730,7 @@ async function init() {
   renderAll();
   if (BOOT && BOOT.state) pollTimer = setTimeout(poll, 300); else poll();
 }
-// ---- banners above the tabs: read-only folder, new network (1.0.1) ----
+// ---- banners above the tabs: read-only folder, new network ----
 let NETBAN = null, BAN_V = "", RENAMING = false;
 function renderBanners() {
   let h = "";
@@ -2555,7 +2578,7 @@ function ip3RenderSrv() {
   const btn = $("ip3SrvBtn"); btn.textContent = s.running ? "Stop server" : "Start server";
   const pi = $("ip3SPort"); pi.disabled = s.running; if (s.running) pi.value = s.port;
   const au = $("ip3Auto"); if (document.activeElement !== au) au.checked = !!s.autoStop;
-  // Listen on: all interfaces or one adapter; and every interface with its kind (1.0.1).
+  // Listen on: all interfaces or one adapter; and every interface with its kind.
   const ifs = (s.interfaces || []).filter(f => f && f.ip), bs = $("ip3Bind");
   if (bs && document.activeElement !== bs) {
     const cur = s.running ? (s.bind || "") : bs.value;

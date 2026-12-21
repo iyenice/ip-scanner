@@ -82,6 +82,12 @@ type Scanner struct {
 	prev        map[string]*Host // the result before the running/last scan started
 	cacheMaxAge time.Duration    // details older than this are looked at again after the list
 
+	// names and MACs of the devices online, for matching by name (valid for one state of hosts)
+	onRev   int64
+	onCount int
+	onNames map[string][]string // distinctive name -> MACs
+	onMACs  map[string]bool
+
 	// live counters of the running scan
 	discDone    atomic.Int64
 	portsDone   atomic.Int64
@@ -394,7 +400,10 @@ func (s *Scanner) finish(ctx context.Context, watch bool) {
 		hs = append(hs, h)
 	}
 	first := s.known.empty()
-	if first {
+	if first && !finished {
+		// The first-ever scan was stopped: what it saw is no baseline, or every device it did
+		// not get to would be NEW next time. The next finished scan is the first one.
+	} else if first {
 		// First-ever scan: everything seen now is the baseline.
 		s.known.add(hs, false)
 	} else {
@@ -558,7 +567,7 @@ func (s *Scanner) watchHosts() []*Host {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	src := s.hosts
-	if s.st.Running && s.prev != nil {
+	if s.st.Running && s.st.Kind == "range" && s.prev != nil { // a rescan of one device keeps the list
 		src = s.prev
 	}
 	out := make([]*Host, 0, len(src))
@@ -1215,10 +1224,7 @@ func firstLine(s string) string {
 	if i := strings.IndexAny(s, "\r\n"); i >= 0 {
 		s = s[:i]
 	}
-	if len(s) > 60 {
-		s = s[:60]
-	}
-	return s
+	return cutBytes(s, 60)
 }
 
 // findNames asks NetBIOS, Bonjour (unicast) and DNS for the device's name, in parallel.

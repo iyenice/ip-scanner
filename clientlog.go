@@ -34,10 +34,7 @@ func writeClientLog(dir, msg, ua string, now time.Time) {
 	}
 	clip := func(s string, n int) string {
 		s = strings.ToValidUTF8(s, "?")
-		if len(s) > n {
-			s = s[:n]
-		}
-		return s
+		return cutBytes(s, n)
 	}
 	msg = redactToken(msg)
 	line := fmt.Sprintf("%s  IP Scanner %s\n%s\n%s\n\n", now.Format("2006-01-02 15:04:05"), appVersion, clip(msg, 4000), clip(ua, 300))

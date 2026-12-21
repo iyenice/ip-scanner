@@ -3,7 +3,7 @@
 A portable Windows tool for your local network. It finds the devices, the open ports ("access points") on each and their weak spots. It also watches the network's health and has the usual network tools in one window. One exe, no install, no admin rights needed.
 
 SHA-256 of `IPScanner.exe` (1.0.0):
-`7613732003ecd9357e570a9ab0bfbc359f75e79717448dd9858900b75250ff8e`
+`2c79a2c8f7ef76c46af15cf18f4e8a534e6511382c2500e4c7faadb3fe599861`
 
 ## How to use
 
@@ -240,7 +240,7 @@ No telemetry, no update checks, nothing else.
 
 ## Known limits
 
-- **Tested mostly on Linux.** The core (discovery, port scan, device types, Health tab) has run on Windows 11. Not yet confirmed on Windows: the iPerf3 speed test (client and server, including the firewall question), the This PC graphs, the Wi-Fi tab with channel advice, traceroute, tray watch mode, Check my network, shared folders, Wake-on-LAN, IPv6, the trimming of the Edge window folder and `--browser`.
+- **Tested mostly on Linux.** The core (discovery, port scan, device types, Health tab) has run on Windows 11. The file saving, the folder lock (two copies on one PC), profile switching, Check my network, and the Windows calls behind ping, traceroute, IPv6 neighbours, shared folders and the This PC readings have been tested there too. Not yet confirmed on Windows: the iPerf3 speed test (client and server, including the firewall question), the Wi-Fi tab with channel advice while connected, tray watch mode, Wake-on-LAN, two PCs sharing one folder, sleep and resume, display scaling, the trimming of the Edge window folder and `--browser`.
 - Cached device details can be up to the refresh interval old (a renamed device shows its old name until then); open ports are always live. TLS versions and certificate details taken from an earlier look say so with their age ("checked 3 days ago") in the device panel and in the weak-spot sentences; a certificate whose stored expiry date has passed counts as expired.
 - This PC: the network graph counts the adapters selected on the Devices tab. IP Scanner's memory is its working set (close to Task Manager's figure, not identical).
 - Check my network: a check that was stopped, or did not run every step, shows **Incomplete** (or **Problems** if it found one), never **Good**. The scan replaces the device list like a normal scan; without **Include ports** the weak-spot item uses the port data from before the check. A router that blocks ping shows as a warning, not a problem. Double NAT can only be told for sure when the router speaks UPnP; otherwise the second hop is used as a hint. The MTU / fragmentation test is not included.
@@ -252,7 +252,7 @@ No telemetry, no update checks, nothing else.
 - iPerf3: sending and receiving at the same time (`--bidir`) is not offered, and the server refuses it. TCP retransmits are only known when the sending side reports them: IP Scanner does not count its own, so they show as "–" when this PC sends. For UDP, jitter and loss cover the whole test, including skipped first seconds.
 - IP conflicts are only seen when the second device answers ARP, NetBIOS, UniFi or MikroTik discovery, or across scans.
 - Profile auto-switch needs one scan per network first (to learn the router's MAC). Two networks with the same router MAC (rare) cannot be told apart.
-- Phones and tablets with a private (changing) MAC address are recognised again by their own name (from Bonjour, NetBIOS, LLMNR or the router's DNS) when that name is distinctive, so they keep their name, trust and type and are not NEW again. Generic names such as "iPhone", "Galaxy-S23" or "MacBook-Pro" are never used for this, and two devices online at the same time with the same name are kept apart. The device history shows "Matched by name".
+- Phones and tablets with a private (changing) MAC address are recognised again by their own name (from Bonjour, NetBIOS, LLMNR or the router's DNS) when that name is distinctive, so their name, notes and type carry over. They stay NEW, and are not trusted, until you confirm the match in the device panel: **Same device** (which also gives back an earlier trust) or **Not the same device** (which undoes it). Generic names such as "iPhone", "Galaxy-S23" or "MacBook-Pro" are never used for this, and two devices online at the same time with the same name are kept apart. The device history shows "Matched by name".
 - Windows Defender Firewall may ask once whether IP Scanner may use the network, and once more when the iPerf3 server first starts. "Allow on private networks" is fine.
 - Devices on other subnets give no MAC, vendor or Wake-on-LAN. Phones asleep on Wi-Fi may not answer the first scan.
 - Device types: a "guess" is only that; set the type by hand where it is wrong. A learned type needs exactly the same open ports among the Common ports, so a device whose ports were never scanned is not matched, and one whose common ports change no longer matches. Phones and many tablets use private addresses and are never learned from.
@@ -260,5 +260,5 @@ No telemetry, no update checks, nothing else.
 
 ## Release notes
 
-### 1.0.0 (15 Dec 2026)
+### 1.0.0 (21 Dec 2026)
 First public release.

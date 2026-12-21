@@ -157,8 +157,10 @@ func (a *App) currentGatewayMAC() string {
 	return ""
 }
 
-// autoSwitch moves to the profile whose gateway MAC matches the network the PC is on now.
+// autoSwitch moves to the profile whose gateway MAC matches the network the PC is on now. The
+// adapters are read again first: with monitoring off nothing else notices another network.
 func (a *App) autoSwitch() {
+	a.currentAdapters(true)
 	a.mu.Lock()
 	if a.profiles == nil || a.rootDir == "" {
 		a.mu.Unlock()

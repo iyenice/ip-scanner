@@ -560,12 +560,7 @@ func (k *KnownDB) setMeta(h *Host, name, notes string) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	name = strings.TrimSpace(name)
-	if len(name) > 80 {
-		name = name[:80]
-	}
-	if len(notes) > 2000 {
-		notes = notes[:2000]
-	}
+	name, notes = cutBytes(name, 80), cutBytes(notes, 2000)
 	d := k.findOrMergeLocked(h)
 	if d == nil {
 		now := time.Now()

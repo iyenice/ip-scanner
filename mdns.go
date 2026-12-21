@@ -122,9 +122,7 @@ func (pi *PassiveInfo) setFact(k, v string) {
 	if pi.Facts == nil {
 		pi.Facts = map[string]string{}
 	}
-	if len(v) > 200 {
-		v = v[:200]
-	}
+	v = cutBytes(v, 200)
 	pi.Facts[k] = v
 }
 

@@ -439,9 +439,7 @@ func parseDNSAnswers(msg []byte, id uint16) (rcode int, recs []DNSRecord, err er
 			val = cleanBanner(strings.Join(parts, ""))
 			if len(strings.Join(parts, "")) > 80 {
 				val = strings.Join(parts, "")
-				if len(val) > 300 {
-					val = val[:300]
-				}
+				val = cutBytes(val, 300)
 			}
 		case 6:
 			mname, n1, e1 := readDNSName(msg, rd)

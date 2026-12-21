@@ -530,23 +530,32 @@ func TestSettingsAndLastResult(t *testing.T) {
 func TestLifecycle(t *testing.T) {
 	t0 := time.Now()
 	l := newLifecycle(t0)
-	if l.shouldExit(t0.Add(60 * time.Second)) {
+	sec := 0
+	// at checks once a second up to second n, as main does (a jump would mean the PC slept).
+	at := func(n int) bool {
+		out := false
+		for ; sec < n; sec++ {
+			out = l.shouldExit(t0.Add(time.Duration(sec+1) * time.Second))
+		}
+		return out
+	}
+	if at(60) {
 		t.Error("exit before the page had a chance to load")
 	}
-	if !l.shouldExit(t0.Add(91 * time.Second)) {
+	if !at(91) {
 		t.Error("page never loaded")
 	}
-	l = newLifecycle(t0)
+	l, sec = newLifecycle(t0), 0
 	l.beatAt("beat", "w", false, t0.Add(time.Second))
-	if l.shouldExit(t0.Add(10 * time.Second)) {
+	if at(10) {
 		t.Error("exit while beating")
 	}
 	// A minimised window's timers slow to one a minute (1.2.4): silence is not closing.
-	if l.shouldExit(t0.Add(120 * time.Second)) {
+	if at(120) {
 		t.Error("exit after 2 minutes of silence")
 	}
-	l.shouldExit(t0.Add(152 * time.Second)) // 150 s of silence: grace starts
-	if !l.shouldExit(t0.Add(156 * time.Second)) {
+	at(152) // 150 s of silence: grace starts
+	if !at(156) {
 		t.Error("no exit after heartbeats stopped")
 	}
 	// Bye, then a reload (new page id) within the grace time.

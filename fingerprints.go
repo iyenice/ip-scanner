@@ -155,11 +155,23 @@ var ouiIndex = func() map[string]*ouiFamily {
 
 // macPrefix returns "AABBCC" for a MAC address in any common notation.
 func macPrefix(mac string) string {
-	m := strings.ToUpper(strings.NewReplacer(":", "", "-", "", ".", "").Replace(mac))
-	if len(m) < 6 {
+	var b [6]byte
+	n := 0
+	for i := 0; i < len(mac) && n < 6; i++ {
+		c := mac[i]
+		switch {
+		case c == ':' || c == '-' || c == '.':
+			continue
+		case c >= 'a' && c <= 'z':
+			c -= 'a' - 'A'
+		}
+		b[n] = c
+		n++
+	}
+	if n < 6 {
 		return ""
 	}
-	return m[:6]
+	return string(b[:])
 }
 
 func ouiFamilyOf(mac string) *ouiFamily {
@@ -305,6 +317,8 @@ type fpIn struct {
 	names  []string
 	self   []fpText
 	svc    []string
+	lnames []string // names and svc in lower case (matched by every rule)
+	lsvc   []string
 	open   map[int]bool
 }
 
@@ -314,6 +328,7 @@ func newFPIn(h *Host) *fpIn {
 	in := &fpIn{h: h, vendor: strings.ToLower(h.Vendor), open: map[int]bool{}}
 	for _, n := range h.Names {
 		in.names = append(in.names, n.Name)
+		in.lnames = append(in.lnames, strings.ToLower(n.Name))
 	}
 	add := func(src, s string) {
 		if s = strings.TrimSpace(s); s != "" {
@@ -329,6 +344,7 @@ func newFPIn(h *Host) *fpIn {
 	}
 	for _, s := range h.Services {
 		in.svc = append(in.svc, s)
+		in.lsvc = append(in.lsvc, strings.ToLower(s))
 	}
 	for _, p := range h.Ports {
 		if p.Proto == "" {
@@ -394,8 +410,8 @@ func (in *fpIn) findSelf(words []string) *fpText {
 }
 
 func (in *fpIn) findName(words []string) string {
-	for _, n := range in.names {
-		if anyIn(strings.ToLower(n), words) != "" {
+	for i, n := range in.names {
+		if anyIn(in.lnames[i], words) != "" {
 			return n
 		}
 	}
@@ -403,8 +419,8 @@ func (in *fpIn) findName(words []string) string {
 }
 
 func (in *fpIn) findSvc(words []string) string {
-	for _, s := range in.svc {
-		if anyIn(strings.ToLower(s), words) != "" {
+	for i, s := range in.svc {
+		if anyIn(in.lsvc[i], words) != "" {
 			return s
 		}
 	}

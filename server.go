@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -72,6 +73,7 @@ type App struct {
 	lockGone     bool // read-only and the other copy's lock has gone: restart to save again (RV-ro)
 	settings     Settings
 	adapters     []Adapter
+	adapterSeq   int // changes with adapters
 	publicIP     string
 	publicEr     string
 	igd          *IGDResult
@@ -109,11 +111,19 @@ type App struct {
 	iperfServer *iperfServer  // iPerf3 server mode (nil until first used)
 }
 
+// currentAdapters: this PC's connected adapters; refresh asks Windows again. adapterSeq tells
+// the page that the list changed (another network, a VPN, a cable), so it reads it again.
 func (a *App) currentAdapters(refresh bool) []Adapter {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if refresh || a.adapters == nil {
-		a.adapters = adaptersFn()
+		a.mu.Unlock() // not while Windows answers: every request needs this lock
+		ads := adaptersFn()
+		a.mu.Lock()
+		if !slices.Equal(ads, a.adapters) {
+			a.adapterSeq++
+		}
+		a.adapters = ads
 	}
 	return append([]Adapter(nil), a.adapters...)
 }
@@ -388,7 +398,7 @@ func (a *App) stateData(since int64) map[string]any {
 	if a.profiles != nil {
 		prof = a.profiles.Active
 	}
-	lockGone := a.lockGone
+	lockGone, adSeq := a.lockGone, a.adapterSeq
 	var lo *FolderLock
 	if a.lockOther != nil {
 		l := *a.lockOther
@@ -404,7 +414,8 @@ func (a *App) stateData(since int64) map[string]any {
 	out := map[string]any{"status": st, "rev": rev, "publicIP": pub, "publicErr": pubErr,
 		"igdCount": igdN, "igdFound": igdFound, "igdBusy": igdBusy, "igdRouter": igdRouter,
 		"selectSeq": selSeq, "selectIP": selIP, "watching": watching, "watchPaused": paused,
-		"profile": prof, "readOnly": readOnlyMode.Load(), "lockGone": lockGone}
+		"profile": prof, "readOnly": readOnlyMode.Load(), "lockGone": lockGone,
+		"adapterSeq": adSeq, "storageErrors": unreadableFiles()}
 	if lo != nil {
 		out["lockOther"] = lo
 	}
@@ -426,6 +437,7 @@ func (a *App) apiScan(w http.ResponseWriter, r *http.Request) {
 	// Which network is this? A known router of another profile switches to it, an unknown
 	// router (when this profile knows its own) makes a new profile, before anything is scanned
 	// into the wrong one.
+	a.currentAdapters(true) // the network may have changed since the last look
 	a.mu.Lock()
 	gen := a.profGen
 	a.mu.Unlock()

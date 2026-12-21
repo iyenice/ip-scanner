@@ -108,7 +108,17 @@ func (m *Monitor) start() {
 		}
 		t := time.NewTicker(monitorInterval)
 		defer t.Stop()
+		last := time.Now()
 		for {
+			if now := time.Now(); wokeUp(last, now) {
+				// Give Wi-Fi and the router's lease a moment, or every device looks offline.
+				select {
+				case <-time.After(wakeSettle):
+				case <-stop:
+					return
+				}
+			}
+			last = time.Now()
 			m.app.autoSwitch()
 			if m.isEnabled() {
 				m.tick(time.Now())
@@ -122,6 +132,14 @@ func (m *Monitor) start() {
 			}
 		}
 	}()
+}
+
+// wakeSettle: how long after waking from sleep the first sample is taken.
+const wakeSettle = 15 * time.Second
+
+// wokeUp: far more wall-clock time than a minute passed between two rounds: the PC slept.
+func wokeUp(last, now time.Time) bool {
+	return now.Round(0).Sub(last.Round(0)) > 3*monitorInterval
 }
 
 func (m *Monitor) isEnabled() bool {

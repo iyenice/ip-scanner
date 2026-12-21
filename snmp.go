@@ -235,9 +235,7 @@ func parseSNMP(b []byte, reqID int32, checkID bool) (map[string]string, error) {
 func snmpInfoFrom(v map[string]string) *SNMPInfo {
 	info := &SNMPInfo{Public: true, Descr: v[oidSysDescr], ObjectID: v[oidSysObjectID], Contact: v[oidSysContact],
 		Name: v[oidSysName], Location: v[oidSysLocation]}
-	if len(info.Descr) > 200 {
-		info.Descr = info.Descr[:200]
-	}
+	info.Descr = cutBytes(info.Descr, 200)
 	if t, err := strconv.ParseInt(v[oidSysUpTime], 10, 64); err == nil && t > 0 {
 		info.UpTime = t / 100
 	}

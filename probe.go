@@ -94,10 +94,7 @@ func cleanBanner(s string) string {
 		return r
 	}, s)
 	s = strings.TrimSpace(s)
-	if len(s) > 80 {
-		s = s[:80]
-	}
-	return s
+	return cutBytes(s, 80)
 }
 
 // sshBanner reads the first line an SSH server sends ("SSH-2.0-OpenSSH_8.2p1 Ubuntu").

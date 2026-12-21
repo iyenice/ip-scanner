@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -383,7 +384,15 @@ func TestTrimWindowData(t *testing.T) {
 	// While Edge runs (lock held by a live process) only caches go.
 	mk("Default/Cache/x", 1000)
 	mk("Default/History", 1000)
-	os.Symlink("host-"+strconv.Itoa(os.Getpid()), filepath.Join(dir, "SingletonLock"))
+	if runtime.GOOS == "windows" { // Edge on Windows holds "lockfile" open
+		lk, err := os.Create(filepath.Join(dir, "lockfile"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer lk.Close()
+	} else {
+		os.Symlink("host-"+strconv.Itoa(os.Getpid()), filepath.Join(dir, "SingletonLock"))
+	}
 	trimWindowData(dir, false)
 	if _, err := os.Stat(filepath.Join(dir, "Default/History")); err != nil {
 		t.Error("removed a non-cache file while running")

@@ -681,10 +681,7 @@ func cleanName(s string) string {
 		}
 		return r
 	}, s)
-	if len(s) > 80 {
-		s = s[:80]
-	}
-	return s
+	return cutBytes(s, 80)
 }
 
 type iperfHistory struct {

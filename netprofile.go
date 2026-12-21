@@ -163,6 +163,17 @@ func ssidProfileName(ssid string) (string, bool) {
 	return n, err == nil
 }
 
+// cutBytes shortens s to at most n bytes without cutting inside a character.
+func cutBytes(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n]
+}
+
 func clip(s string, n int) string {
 	r := []rune(s)
 	if len(r) > n {

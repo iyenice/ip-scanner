@@ -121,6 +121,25 @@ func nameFamily(src string) string {
 	return src
 }
 
+// indexOnline lists the names and MACs of the devices online, once per state of the results
+// (s.mu held): matching every device against every other one froze big scans at the end.
+func (s *Scanner) indexOnline() {
+	if s.onNames != nil && s.onRev == s.rev && s.onCount == len(s.hosts) {
+		return
+	}
+	s.onRev, s.onCount = s.rev, len(s.hosts)
+	s.onNames, s.onMACs = map[string][]string{}, make(map[string]bool, len(s.hosts))
+	for _, o := range s.hosts {
+		if !o.Up || o.Offline || o.MAC == "" {
+			continue
+		}
+		s.onMACs[o.MAC] = true
+		if n := distinctiveName(o); n != "" {
+			s.onNames[n] = append(s.onNames[n], o.MAC)
+		}
+	}
+}
+
 // distinctiveName: the device's own distinctive name, normalised ("" = none). Only for devices
 // with a private MAC: a real MAC is identity enough.
 func distinctiveName(h *Host) string {
@@ -282,23 +301,23 @@ func (s *Scanner) nameMatch(h *Host) (string, *KnownDevice) {
 	if name == "" {
 		return "", nil
 	}
-	online := map[string]bool{}
-	for _, o := range s.hosts {
-		if o != h && o.Up && !o.Offline && o.MAC != "" && o.MAC != h.MAC {
-			online[o.MAC] = true
-			if distinctiveName(o) == name {
-				return "", nil // two devices online with this name: they are different devices
-			}
-		}
-	}
 	s.known.mu.Lock()
 	defer s.known.mu.Unlock()
 	if s.known.lookupLocked(h) != nil {
 		return "", nil
 	}
-	key, d := s.known.byNameLocked(name, online, h)
+	key, d := s.known.byNameLocked(name, nil, h)
 	if d == nil {
 		return "", nil
+	}
+	s.indexOnline()
+	if d.MAC != "" && d.MAC != h.MAC && s.onMACs[d.MAC] {
+		return "", nil // the known device is online itself
+	}
+	for _, mac := range s.onNames[name] {
+		if mac != h.MAC {
+			return "", nil // two devices online with this name: they are different devices
+		}
 	}
 	cp := *d
 	return key, &cp
