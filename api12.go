@@ -329,6 +329,16 @@ func (a *App) apiHealth(w http.ResponseWriter, r *http.Request) {
 			devLanes = append(devLanes, Lane{Key: deviceKey(h), Label: name, IP: h.IP, Watch: true})
 		}
 	}
+	// Watched devices that left the result (away for more than one scan) are still pinged.
+	present := map[string]bool{}
+	for _, h := range hosts {
+		present[deviceKey(h)] = true
+	}
+	for _, w := range a.sc().known.watchedAbsent(present, now) {
+		if w.IP != gwIP {
+			devLanes = append(devLanes, Lane{Key: w.Key, Label: w.Label, IP: w.IP, Watch: true})
+		}
+	}
 	lanes = append(lanes, Lane{Key: keyGateway, Label: gwName, IP: gwIP, Watch: gwIP != ""})
 	sort.Slice(devLanes, func(i, j int) bool { return devLanes[i].Label < devLanes[j].Label })
 	lanes = append(lanes, devLanes...)

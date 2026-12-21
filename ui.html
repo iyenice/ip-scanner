@@ -576,7 +576,7 @@ button.link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
       <label for="setTimeout">Port timeout (milliseconds)</label>
       <div class="row2"><input type="number" id="setTimeout" class="inp m" min="50" max="5000" step="50"><span class="note">How long to wait for each port. 400 ms suits a home network; raise it for slow Wi-Fi or VPN.</span></div>
     </div>
-    <label class="chk" style="height:auto;align-items:flex-start"><input type="checkbox" id="setPub" style="margin-top:2px"><span>Show my public IP<br><span class="note">Asks api.ipify.org (or checkip.amazonaws.com if that fails) once per start. Everything else that uses the internet (Tools, Check now, internet monitoring below) only runs when you ask for it.</span></span></label>
+    <label class="chk" style="height:auto;align-items:flex-start"><input type="checkbox" id="setPub" style="margin-top:2px"><span>Show my public IP<br><span class="note">Asks api.ipify.org (or checkip.amazonaws.com if that fails) once per start, and again when this PC joins another network. Everything else that uses the internet (Tools, Check now, internet monitoring below) only runs when you ask for it.</span></span></label>
     <label class="chk" style="height:auto;align-items:flex-start"><input type="checkbox" id="setMonInet" style="margin-top:2px"><span>Monitor the internet<br><span class="note">Pings 1.1.1.1 (and 8.8.8.8 if that fails) once a minute for the Health tab. Off by default because it talks to the internet. The gateway and your watched devices are always monitored (local network only).</span></span></label>
     <label class="chk" style="height:auto;align-items:flex-start"><input type="checkbox" id="setWatch" style="margin-top:2px"><span>Keep watching in the tray<br><span class="note">When the window is closed, IP Scanner stays in the tray, checks the network for devices (no port scan) and shows a Windows notification when an unknown device joins.</span></span></label>
     <div class="fld"><label for="setWatchMin">Check every</label><select id="setWatchMin" class="inp" style="height:36px;width:160px"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option></select></div>
@@ -1846,6 +1846,7 @@ function openDevice(ip) {
 function showTab(t) {
   if (t === "wifi" && $("wifiTabBtn").hidden) t = "devices";
   TAB = t;
+  stopToolLoops();
   document.querySelectorAll(".tabs button").forEach(b => { if (b.dataset.tab === t) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   for (const n of ["devices", "health", "tools", "wifi"]) $("tab-" + n).hidden = n !== t;
   $("footState").parentElement.querySelector(".r").hidden = t !== "devices";
@@ -1856,6 +1857,7 @@ function showTab(t) {
 
 // ================= Health tab =================
 const PM = {rows: [], timer: null, inited: false};
+let healthGen = 0; // each visit to Health has its own loops; those of an earlier visit end
 let healthTimer = null;
 function wireHealth() {
   $("tab-health").addEventListener("click", e => {
@@ -1922,16 +1924,15 @@ function wireHealth() {
 }
 // ---- This PC (live CPU, memory, network; one reading a second while the tab is open) ----
 const PC = {pts: [], since: 0, win: 60, timer: null, peakRx: 0, peakTx: 0};
-async function pcTick() {
-  clearTimeout(PC.timer);
-  if (TAB !== "health") return;
+async function pcTick(gen) {
+  if (TAB !== "health" || gen !== healthGen) return;
   try {
     const r = await api("/api/pc?since=" + PC.since);
     for (const p of (r.points || [])) { PC.pts.push(p); PC.since = Math.max(PC.since, p.t); }
     if (PC.pts.length > 300) PC.pts = PC.pts.slice(-300);
     renderPC(r);
   } catch (e) {}
-  if (TAB === "health") PC.timer = setTimeout(pcTick, 1000);
+  if (TAB === "health" && gen === healthGen) PC.timer = setTimeout(() => pcTick(gen), 1000);
 }
 function fmtRate(b) { return b >= 1e9 ? (b / 1e9).toFixed(2) + " Gbit/s" : b >= 1e6 ? (b / 1e6).toFixed(b >= 1e8 ? 0 : 1) + " Mbit/s" : b >= 1e3 ? Math.round(b / 1e3) + " kbit/s" : Math.round(b) + " bit/s"; }
 function fmtGB(n) { return (n / 1073741824).toFixed(1) + " GB"; }
@@ -1973,11 +1974,12 @@ function renderPC(r) {
 }
 function healthActive(on) {
   clearInterval(healthTimer); clearTimeout(PM.timer); clearTimeout(PC.timer);
+  const gen = ++healthGen;
   if (!on) return;
-  pcTick();
+  pcTick(gen);
   loadHealth(); loadEvents(); loadCheckState();
   healthTimer = setInterval(() => { loadHealth(); loadEvents(); }, 20000);
-  pmTick();
+  pmTick(gen);
 }
 function tile(k, v, sub, cls, extra) {
   return '<div class="tile"><div class="k">' + esc(k) + '</div><div class="v ' + (cls || "") + '">' + v + '</div><div class="s" title="' + esc(sub) + '">' + esc(sub) + '</div>' + (extra || "") + '</div>';
@@ -2087,7 +2089,11 @@ function pollCheck() {
   clearTimeout(NC.timer);
   NC.timer = setTimeout(async () => {
     let j;
-    try { j = await api("/api/tools/job?id=" + encodeURIComponent(NC.job)); } catch (e) { return; }
+    try { j = await api("/api/tools/job?id=" + encodeURIComponent(NC.job)); }
+    catch (e) {
+      if (e.message !== "unknown job") return pollCheck(); // one lost request does not end the watching
+      NC.job = null; NC.report = null; renderCheck(); return;
+    }
     if (j.result) NC.report = j.result;
     NC.phase = j.phase; NC.progress = j.progress;
     renderCheck(j.running);
@@ -2174,17 +2180,17 @@ function renderPM() {
       '</td><td class="r m ' + (loss > 2 ? "warnc" : "good") + '">' + (r.s.length ? loss.toFixed(loss && loss < 10 ? 1 : 0) + "%" : "–") + '</td><td><button class="btn xs" data-rm="' + esc(r.ip) + '" aria-label="Remove ' + esc(r.label) + '">✕</button></td></tr>';
   }).join("") : '<tr><td colspan="6" class="inote">Add a device to ping it every 2 seconds.</td></tr>';
 }
-async function pmTick() {
-  clearTimeout(PM.timer);
-  if (TAB !== "health") return;
+async function pmTick(gen) {
+  if (TAB !== "health" || gen !== healthGen) return;
   await Promise.all(PM.rows.map(async r => {
     // A failed request to IP Scanner itself is "no measurement", not a lost ping.
     let x;
     try { x = await api("/api/ping?ip=" + encodeURIComponent(r.ip)); } catch (e) { return; }
     r.s.push(x.ok ? x.ms : null); if (r.s.length > 300) r.s.shift();
   }));
+  if (gen !== healthGen) return;
   renderPM();
-  PM.timer = setTimeout(pmTick, 2000);
+  PM.timer = setTimeout(() => pmTick(gen), 2000);
 }
 
 // ================= Tools tab =================
@@ -2209,6 +2215,7 @@ const TOOL_HEAD = {ping: "Round-trip time, once a second", trace: "Where the del
   ports: "Which ports a single host has open", subnet: "Network, mask, broadcast and host count", mac: "The maker of a network card, offline",
   wol: "Send a magic packet to wake a PC or NAS", speed: "Download, upload, latency and jitter", iperf3: "Real throughput between this PC and another device"};
 function renderTool() {
+  stopToolLoops();
   document.querySelectorAll("#tnav button").forEach(b => b.setAttribute("aria-current", String(b.dataset.tool === TOOL)));
   const t = TOOLS.find(x => x[0] === TOOL);
   let body = "";
@@ -2233,7 +2240,8 @@ function renderTool() {
 }
 const TOOL_RESTORE = {};
 let tpingTimer = null, tjobTimer = null;
-function stopToolLoops() { clearTimeout(tpingTimer); tpingTimer = null; clearTimeout(tjobTimer); clearTimeout(IP3.srvTimer); }
+let toolGen = 0; // an answer still under way when the tool, tab or run changed is dropped
+function stopToolLoops() { toolGen++; clearTimeout(tpingTimer); tpingTimer = null; clearTimeout(tjobTimer); clearTimeout(IP3.srvTimer); }
 const out = (html) => { const o = $("tOut"); if (o) o.innerHTML = html; };
 const v = id => ($(id) ? $(id).value.trim() : "");
 async function toolClick(e) {
@@ -2241,11 +2249,12 @@ async function toolClick(e) {
   const kind = b.dataset.go;
   try {
     if (kind === "ping") {
-      if (tpingTimer) { stopToolLoops(); b.textContent = "Start"; return; }
+      if (tpingTimer !== null) { stopToolLoops(); b.textContent = "Start"; return; }
       const host = v("tHost"); if (!host) return toast("Enter a host or IP", true);
-      const S = []; b.textContent = "Stop";
+      const S = [], gen = toolGen; b.textContent = "Stop";
       const tick = async () => {
-        let r = null; try { r = await api("/api/tools/ping?host=" + encodeURIComponent(host)); } catch (err) { out('<div class="err">' + esc(err.message) + '</div>'); stopToolLoops(); b.textContent = "Start"; return; }
+        let r = null; try { r = await api("/api/tools/ping?host=" + encodeURIComponent(host)); } catch (err) { if (gen !== toolGen) return; out('<div class="err">' + esc(err.message) + '</div>'); stopToolLoops(); b.textContent = "Start"; return; }
+        if (gen !== toolGen) return;
         S.push(r.ok ? r.ms : null); if (S.length > 300) S.shift();
         const ok = S.filter(x => x != null);
         out('<div style="display:flex;gap:28px;margin-top:14px;align-items:flex-end"><div><div class="inote">Last</div><div class="big">' + (r.ok ? r.ms + "<small>ms</small>" : '<span class="badc">no reply</span>') + '</div></div>' +
@@ -2253,7 +2262,7 @@ async function toolClick(e) {
           '<div><div class="inote">Min / max</div><div class="big">' + (ok.length ? Math.min(...ok) + " / " + Math.max(...ok) : "–") + '<small>ms</small></div></div>' +
           '<div><div class="inote">Loss</div><div class="big">' + ((S.length - ok.length) * 100 / S.length).toFixed(0) + '<small>%</small></div></div></div>' +
           '<div style="margin-top:12px">' + sparkSVG(S).replace('class="spark"', 'class="spark" style="width:100%;height:60px"') + '</div><div class="inote">' + esc(host) + (r.ip !== host ? " (" + esc(r.ip) + ")" : "") + " · " + S.length + " sent</div>");
-        if (tpingTimer !== null) tpingTimer = setTimeout(tick, 1000);
+        tpingTimer = setTimeout(tick, 1000);
       };
       tpingTimer = 0; tick();
     } else if (kind === "trace") {
@@ -2293,18 +2302,29 @@ async function toolClick(e) {
   } catch (err) { out('<div class="err" style="margin-top:12px">' + esc(err.message) + '</div>'); }
 }
 async function startJob(kind, url, body, btn, label, render) {
-  const j = await api(url, body);
-  TJ[kind] = j; btn.textContent = "Stop";
-  TOOL_RESTORE[TOOL] = () => { if (TJ[kind]) render(TJ[kind]); };
   const toolNow = TOOL;
+  TJ[kind] = await api(url, body);
+  TOOL_RESTORE[toolNow] = () => { render(TJ[kind]); if (TJ[kind].running) watchJob(kind, label, render); };
+  if (TOOL === toolNow && TAB === "tools") { clearTimeout(tjobTimer); watchJob(kind, label, render); }
+}
+// watchJob follows a running job while its tool is shown; coming back to the tool picks it up again.
+function watchJob(kind, label, render) {
+  const gen = toolGen, id = TJ[kind].id;
+  const button = t => { const b = $("tpane").querySelector("[data-go]"); if (b) b.textContent = t; };
+  button("Stop");
   const tick = async () => {
-    let x; try { x = await api("/api/tools/job?id=" + encodeURIComponent(j.id)); } catch (e) { return; }
+    let x;
+    try { x = await api("/api/tools/job?id=" + encodeURIComponent(id)); }
+    catch (e) {
+      if (gen !== toolGen || TJ[kind].id !== id) return;
+      if (e.message !== "unknown job") { tjobTimer = setTimeout(tick, 1000); return; }
+      x = Object.assign({}, TJ[kind], {running: false});
+    }
+    if (TJ[kind].id !== id) return;
     TJ[kind] = x;
-    if (TOOL !== toolNow) return;
+    if (gen !== toolGen) return;
     render(x);
-    const bb = $("tpane").querySelector("[data-go]");
-    if (x.running) { if (bb) bb.textContent = "Stop"; tjobTimer = setTimeout(tick, 700); }
-    else if (bb) bb.textContent = label;
+    if (x.running) tjobTimer = setTimeout(tick, 700); else button(label);
   };
   tick();
 }
@@ -2431,7 +2451,8 @@ async function ip3Start(btn) {
     IP3.job = j; btn.textContent = "Stop";
     clearTimeout(IP3.timer);
     const tick = async () => {
-      let x; try { x = await api("/api/tools/job?id=" + encodeURIComponent(j.id)); } catch (e) { return; }
+      let x; try { x = await api("/api/tools/job?id=" + encodeURIComponent(j.id)); }
+      catch (e) { if (e.message !== "unknown job") { IP3.timer = setTimeout(tick, 1000); return; } x = Object.assign({}, IP3.job, {running: false}); }
       IP3.job = x;
       if (TOOL === "iperf3" && IP3.sub === "test" && TAB === "tools") ip3RenderJob(x);
       if (x.running) IP3.timer = setTimeout(tick, 500); else ip3LoadHist();

@@ -139,6 +139,30 @@ func (c *countingReader) Read(p []byte) (int, error) {
 
 func runSpeedTest(ctx context.Context, j *Job, cfg speedCfg) (any, error) {
 	cl := speedClient()
+	defer cl.CloseIdleConnections()
+	// Loaded latency is measured on a connection of its own each time, closed right after.
+	pingCl := speedClient()
+	pingCl.Transport.(*http.Transport).DisableKeepAlives = true
+	var failMu sync.Mutex
+	var refused, lastErr error
+	failed := func(resp *http.Response, err error) {
+		failMu.Lock()
+		defer failMu.Unlock()
+		if err != nil {
+			lastErr = err
+		} else {
+			refused = errors.New("The speed test server refused the test (" + resp.Status + "). Try again in a few minutes.")
+		}
+	}
+	// problem: the server turned a stream away, or nothing at all came through.
+	problem := func(bytes int64) error {
+		failMu.Lock()
+		defer failMu.Unlock()
+		if refused == nil && bytes == 0 && lastErr != nil {
+			return errors.New("The speed test did not get through: " + shortNetErr(lastErr))
+		}
+		return refused
+	}
 	res := &SpeedResult{Server: "Cloudflare (" + strings.TrimPrefix(speedBaseURL, "https://") + ")"}
 	publish := func(p float64, phase string) {
 		cp := *res
@@ -167,7 +191,7 @@ func runSpeedTest(ctx context.Context, j *Job, cfg speedCfg) (any, error) {
 	var lmu sync.Mutex
 	measure := func(dctx context.Context) {
 		for dctx.Err() == nil {
-			if ms, _, err := latencyOnce(dctx, speedClient()); err == nil {
+			if ms, _, err := latencyOnce(dctx, pingCl); err == nil {
 				lmu.Lock()
 				loaded = append(loaded, ms)
 				lmu.Unlock()
@@ -193,6 +217,12 @@ func runSpeedTest(ctx context.Context, j *Job, cfg speedCfg) (any, error) {
 				req, _ := http.NewRequestWithContext(dctx, "GET", speedBaseURL+"/__down?bytes="+itoa(cfg.DownChunk), nil)
 				resp, err := cl.Do(req)
 				if err != nil {
+					failed(nil, err)
+					return
+				}
+				if resp.StatusCode != 200 {
+					failed(resp, nil)
+					resp.Body.Close()
 					return
 				}
 				for {
@@ -224,6 +254,9 @@ func runSpeedTest(ctx context.Context, j *Job, cfg speedCfg) (any, error) {
 	if ctx.Err() != nil {
 		return res, ctx.Err()
 	}
+	if err := problem(res.BytesDown); err != nil {
+		return res, err
+	}
 	// 3. Upload with parallel streams.
 	var up atomic.Int64
 	uctx, ucancel := context.WithTimeout(ctx, cfg.UpSecs)
@@ -239,10 +272,15 @@ func runSpeedTest(ctx context.Context, j *Job, cfg speedCfg) (any, error) {
 				req.Header.Set("Content-Type", "text/plain")
 				resp, err := cl.Do(req)
 				if err != nil {
+					failed(nil, err)
 					return
 				}
 				_, _ = io.Copy(io.Discard, resp.Body)
 				resp.Body.Close()
+				if resp.StatusCode/100 != 2 {
+					failed(resp, nil)
+					return
+				}
 			}
 		}()
 	}
@@ -258,6 +296,12 @@ func runSpeedTest(ctx context.Context, j *Job, cfg speedCfg) (any, error) {
 	res.BytesUp = up.Load()
 	res.UploadSecs = math.Round(e*10) / 10
 	res.UpMbps = math.Round(float64(res.BytesUp)*8/e/1e5) / 10
+	if ctx.Err() != nil {
+		return res, ctx.Err()
+	}
+	if err := problem(res.BytesUp); err != nil {
+		return res, err
+	}
 	res.Phase = "Done"
 	return res, nil
 }

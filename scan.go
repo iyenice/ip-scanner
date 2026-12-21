@@ -384,17 +384,9 @@ func (s *Scanner) StartHost(ip string, ports []int, env scanEnv) error {
 }
 
 func (s *Scanner) finish(ctx context.Context, watch bool) {
-	s.mu.Lock()
-	s.st.Running = false
-	s.st.Elapsed = time.Since(s.st.Started).Seconds()
-	s.st.Checked = int(s.discDone.Load())
 	finished := ctx.Err() == nil
-	if finished {
-		s.st.Phase = "finished"
-		s.st.Progress = 1
-	} else {
-		s.st.Phase = "stopped"
-	}
+	s.mu.Lock()
+	elapsed := time.Since(s.st.Started).Seconds()
 	hs := make([]*Host, 0, len(s.hosts))
 	for _, h := range s.hosts {
 		hs = append(hs, h)
@@ -421,7 +413,14 @@ func (s *Scanner) finish(ctx context.Context, watch bool) {
 	var evs []Event
 	if finished && !watch && s.histDir != "" {
 		cur := histFromHosts(s.st, hs)
-		prevs := lastHistoriesFor(s.histDir, s.st.Range, 2)
+		// The disk is read and written without the lock (the window needs it twice a second);
+		// the scan still counts as running, so nothing else changes the result meanwhile.
+		s.mu.Unlock()
+		prevs := lastHistoriesFor(s.histDir, cur.Range, 2)
+		if id, err := saveHistory(s.histDir, cur); err == nil {
+			cur.ID = id
+		}
+		s.mu.Lock()
 		var prev *HistEntry
 		if len(prevs) > 0 {
 			prev = prevs[0]
@@ -440,9 +439,6 @@ func (s *Scanner) finish(ctx context.Context, watch bool) {
 					}
 				}
 			}
-		}
-		if id, err := saveHistory(s.histDir, cur); err == nil {
-			cur.ID = id
 		}
 		if prev != nil {
 			s.st.Changes = diffScans(prev, cur)
@@ -467,6 +463,15 @@ func (s *Scanner) finish(ctx context.Context, watch bool) {
 				s.hosts[off.IP] = off
 			}
 		}
+	}
+	s.st.Running = false
+	s.st.Elapsed = elapsed
+	s.st.Checked = int(s.discDone.Load())
+	if finished {
+		s.st.Phase = "finished"
+		s.st.Progress = 1
+	} else {
+		s.st.Phase = "stopped"
 	}
 	s.rev++
 	s.mu.Unlock()

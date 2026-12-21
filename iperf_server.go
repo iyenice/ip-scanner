@@ -75,6 +75,27 @@ type iperfServer struct {
 	quit       chan struct{}
 	wg         *sync.WaitGroup // one per run: a Stop that still waits must not wait for the next Start (RV8)
 	idleAfter  time.Duration
+	conns      map[net.Conn]bool // connections being served: Stop closes them, so no read holds it up
+}
+
+// track notes a connection being served; false when the server was stopped meanwhile.
+func (s *iperfServer) track(c net.Conn) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.running {
+		return false
+	}
+	if s.conns == nil {
+		s.conns = map[net.Conn]bool{}
+	}
+	s.conns[c] = true
+	return true
+}
+
+func (s *iperfServer) untrack(c net.Conn) {
+	s.mu.Lock()
+	delete(s.conns, c)
+	s.mu.Unlock()
 }
 
 func (a *App) iperfSrv() *iperfServer {
@@ -159,6 +180,9 @@ func (s *iperfServer) stop(why string) {
 	close(s.quit)
 	s.ln.Close()
 	s.udp.Close()
+	for c := range s.conns {
+		c.Close()
+	}
 	wg := s.wg
 	s.mu.Unlock()
 	wg.Wait()
@@ -186,6 +210,11 @@ func remoteIP(c net.Conn) string {
 // handleConn: a new control connection starts a test; a connection with the running test's
 // cookie (from the same IP) is one of its data streams; anything else is turned away.
 func (s *iperfServer) handleConn(c net.Conn) {
+	if !s.track(c) {
+		c.Close()
+		return
+	}
+	defer s.untrack(c)
 	_ = c.SetReadDeadline(time.Now().Add(5 * time.Second))
 	cookie := make([]byte, iperfCookieLen)
 	if _, err := ioReadFull(c, cookie); err != nil {
@@ -272,6 +301,11 @@ func (s *iperfServer) runTest(ctl net.Conn, t *srvTest, quit chan struct{}) {
 	}
 	info := &IperfServerTest{T: time.Now(), Peer: t.peerIP, Name: s.a.deviceName(t.peerIP), Running: true, Protocol: "TCP", Direction: "receive"}
 	fail := func(msg string) {
+		select {
+		case <-quit: // Stop closes the connections: that is no fault of the client
+			msg = "The server was stopped"
+		default:
+		}
 		s.updateTest(info, func(x *IperfServerTest) { x.Running, x.Error = false, msg })
 	}
 	write := func(st byte) error {
@@ -325,6 +359,7 @@ func (s *iperfServer) runTest(ctl net.Conn, t *srvTest, quit chan struct{}) {
 			sendServerError(ctl)
 			return
 		case <-quit:
+			fail("")
 			return
 		}
 		t.udpMu.Lock()
@@ -345,6 +380,7 @@ func (s *iperfServer) runTest(ctl net.Conn, t *srvTest, quit chan struct{}) {
 				sendServerError(ctl)
 				return
 			case <-quit:
+				fail("")
 				return
 			}
 		}
@@ -435,7 +471,7 @@ func (s *iperfServer) runTest(ctl net.Conn, t *srvTest, quit chan struct{}) {
 			wg.Wait()
 			return
 		case <-quit:
-			fail("The server was stopped")
+			fail("")
 			close(stopSend)
 			close(recvQuit)
 			wg.Wait()

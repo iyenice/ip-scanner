@@ -243,8 +243,8 @@ func serverErrText(ctl net.Conn) string {
 // ---- one direction ----
 
 // iperfRunOnce runs one test. live gets a copy of the run once a second.
-func iperfRunOnce(ctx context.Context, addr string, p iperfParams, live func(*IperfRun)) (*IperfRun, error) {
-	run := &IperfRun{Direction: "send", Protocol: "TCP", Streams: p.Parallel, Planned: p.Time, Omit: p.Omit,
+func iperfRunOnce(ctx context.Context, addr string, p iperfParams, live func(*IperfRun)) (run *IperfRun, err error) {
+	run = &IperfRun{Direction: "send", Protocol: "TCP", Streams: p.Parallel, Planned: p.Time, Omit: p.Omit,
 		Intervals: []IperfInterval{}, PerStream: []IperfStreamView{}, Retransmits: -1}
 	if p.Reverse {
 		run.Direction = "receive"
@@ -258,6 +258,14 @@ func iperfRunOnce(ctx context.Context, addr string, p iperfParams, live func(*Ip
 		return run, iperfDialError(addr, err)
 	}
 	defer ctl.Close()
+	// Stop before the test runs: end the waiting read at once. Once it runs, Stop ends the test
+	// in the protocol's own way instead, so what was measured is kept.
+	setupDone := context.AfterFunc(ctx, func() { ctl.Close() })
+	defer func() {
+		if !setupDone() && err != nil && !run.Stopped && ctx.Err() != nil {
+			err = ctx.Err()
+		}
+	}()
 	if tc, ok := ctl.(*net.TCPConn); ok {
 		_ = tc.SetNoDelay(true) // control messages go out at once
 	}
@@ -348,6 +356,9 @@ func iperfRunOnce(ctx context.Context, addr string, p iperfParams, live func(*Ip
 		case ipTestRunning:
 			if len(streams) == 0 {
 				return run, errors.New("iperf3: no data streams")
+			}
+			if !setupDone() {
+				return run, ctx.Err()
 			}
 			for _, s := range streams {
 				s.counting.Store(true)
@@ -580,6 +591,7 @@ func connectUDP(ctx context.Context, addr string) (*net.UDPConn, error) {
 	}
 	_ = c.SetReadBuffer(4 << 20)
 	_ = c.SetWriteBuffer(4 << 20)
+	defer context.AfterFunc(ctx, func() { _ = c.SetReadDeadline(time.Now()) })()
 	buf := make([]byte, 65536)
 	for try := 0; try < 3 && ctx.Err() == nil; try++ {
 		if _, err := c.Write(udpHello(udpConnectMsg)); err != nil {

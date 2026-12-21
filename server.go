@@ -76,6 +76,7 @@ type App struct {
 	adapterSeq   int // changes with adapters
 	publicIP     string
 	publicEr     string
+	publicNet    string // the networks the public IP was asked on ("" = never asked)
 	igd          *IGDResult
 	igdBusy      bool
 
@@ -712,9 +713,47 @@ func (a *App) apiSettings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ok": true, "settings": s})
 }
 
+// internetNet names the networks that lead to the internet: another router, cable or VPN
+// usually means another public IP.
+func internetNet(ads []Adapter) string {
+	var s []string
+	for _, ad := range ads {
+		if ad.Gateway != "" {
+			s = append(s, ad.ID+" "+ad.Prefix+" "+ad.Gateway)
+		}
+	}
+	if len(s) == 0 {
+		return "none"
+	}
+	return strings.Join(s, "\n")
+}
+
+// publicIPAfterNetworkChange: the shown address belongs to the network it was asked on. On
+// another one it is asked again (if the setting is on); without a network it is taken away.
+func (a *App) publicIPAfterNetworkChange() {
+	a.mu.Lock()
+	now := internetNet(a.adapters)
+	changed := a.publicNet != "" && a.publicNet != now && a.settings.PublicIP
+	if changed {
+		a.publicIP, a.publicEr = "", ""
+		if now == "none" {
+			a.publicEr = "unavailable"
+		}
+		a.publicNet = now
+	}
+	a.mu.Unlock()
+	if changed && now != "none" {
+		a.bg.Add(1)
+		go func() { defer a.bg.Done(); a.refreshPublicIP() }()
+	}
+}
+
 func (a *App) refreshPublicIP() {
 	a.mu.Lock()
 	on := a.settings.PublicIP
+	if on {
+		a.publicNet = internetNet(a.adapters)
+	}
 	a.mu.Unlock()
 	if !on {
 		return

@@ -225,7 +225,7 @@ Everything that touches devices only reads: no logins, no changes, no SNMP SET, 
 
 | Host | When | Can be turned off |
 |---|---|---|
-| `api.ipify.org` (fallback `checkip.amazonaws.com`) | once per start, for the public IP | yes, settings: Show my public IP |
+| `api.ipify.org` (fallback `checkip.amazonaws.com`) | once per start, and again when this PC joins another network, for the public IP | yes, settings: Show my public IP |
 | `1.1.1.1` (fallback `8.8.8.8`), ICMP ping | once a minute, only with **Monitor the internet** on (off by default) | it is opt-in |
 | `1.1.1.1`, then `8.8.8.8`, ICMP ping | when you press **Check now** (Health) | runs only on click |
 | `1.1.1.1`, ICMP ping every 2 s | only if you add "Internet" to the ping monitor, while the Health tab is open | remove it from the monitor |

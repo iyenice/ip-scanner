@@ -183,7 +183,7 @@ func (h *Hop) record(ms int, ok bool) {
 		h.Recv++
 		h.Last = ms
 		h.sum += ms
-		if h.Best == 0 || ms < h.Best {
+		if h.Recv == 1 || ms < h.Best {
 			h.Best = ms
 		}
 		if ms > h.Worst {
@@ -266,6 +266,7 @@ func runTrace(ctx context.Context, j *Job, target string, keep bool, gateways ma
 	var hops []Hop
 	names := map[string]string{}
 	var nmu sync.Mutex
+	var lookups sync.WaitGroup
 	rounds := 3
 	for r := 0; keep || r < rounds; r++ {
 		if ctx.Err() != nil {
@@ -288,8 +289,10 @@ func runTrace(ctx context.Context, j *Job, target string, keep bool, gateways ma
 				}
 				nmu.Unlock()
 				if !asked {
+					lookups.Add(1)
 					go func(ip string) {
-						n := reverseDNS(ctx, ip)
+						defer lookups.Done()
+						n := reverseDNSFn(ctx, ip)
 						nmu.Lock()
 						names[ip] = n
 						nmu.Unlock()
@@ -330,6 +333,17 @@ func runTrace(ctx context.Context, j *Job, target string, keep bool, gateways ma
 	j.mu.Lock()
 	final := j.Result
 	j.mu.Unlock()
+	// Names still being looked up after the last round (at most 2 s; Stop ends the lookups).
+	lookups.Wait()
+	if last, ok := final.(*TraceResult); ok {
+		done := *last
+		done.Hops = append([]Hop{}, last.Hops...)
+		for i := range done.Hops {
+			done.Hops[i].Name = names[done.Hops[i].IP]
+		}
+		done.Explain = explainTrace(done.Hops, done.Reached)
+		return &done, nil
+	}
 	return final, nil
 }
 

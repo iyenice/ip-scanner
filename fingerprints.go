@@ -295,6 +295,7 @@ var fpRules = []fpRule{
 	// Cameras
 	{Type: typeCamera, Label: "UniFi Protect camera", Conf: confCertain, Self: []string{"uvc-g", "uvc g", "unifi protect"}},
 	{Type: typeCamera, Label: "IP camera", Conf: confCertain, Svc: []string{"axis camera"}},
+	{Type: typeIoT, Label: "Arlo base station", Conf: confLikely, Say: []string{"vmb4000"}}, // the hub Arlo cameras connect to
 	// NAS
 	{Type: typeNAS, Label: "TrueNAS", Conf: confCertain, Say: []string{"truenas", "freenas"}},
 	{Type: typeNAS, Label: "WD My Cloud", Conf: confLikely, Vendor: []string{"western digital"}, Say: []string{"mycloud", "my cloud", "wdmycloud"}},

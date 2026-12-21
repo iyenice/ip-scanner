@@ -10,7 +10,7 @@ import (
 
 // buildDate is set by hand for each release (a link-time value would change the
 // reproducible build command).
-const buildDate = "21 Dec 2026"
+const buildDate = "22 Dec 2026"
 
 func (a *App) registerAbout(api func(path, method string, fn func(w http.ResponseWriter, r *http.Request))) {
 	api("/api/about", "GET", func(w http.ResponseWriter, r *http.Request) {

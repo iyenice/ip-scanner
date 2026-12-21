@@ -130,6 +130,20 @@ func parseIEs(ies []byte, privacy bool) (security string, width int) {
 					width = 160
 				}
 			}
+		case 255: // element ID extension 36, HE operation: the only place a 6 GHz radio tells its width
+			if len(v) < 7 || v[0] != 36 {
+				continue
+			}
+			p := 7 // extension ID, parameters (3), colour (1), basic MCS set (2)
+			if v[2]&0x40 != 0 {
+				p += 3 // VHT operation information
+			}
+			if v[2]&0x80 != 0 {
+				p++ // co-hosted BSSID indicator
+			}
+			if v[3]&0x02 != 0 && p+1 < len(v) { // 6 GHz information: primary channel, control
+				width = 20 << (v[p+1] & 0x03)
+			}
 		}
 	}
 	sae, psk, ent, owe := false, false, false, false

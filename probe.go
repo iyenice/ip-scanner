@@ -130,6 +130,8 @@ func prettySSH(line string) string {
 	return cleanBanner(strings.Replace(sw[0], "_", " ", 1))
 }
 
+var reverseDNSFn = reverseDNS // hook for tests
+
 // reverseDNS asks the system resolver for the PTR name.
 func reverseDNS(ctx context.Context, ip string) string {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)

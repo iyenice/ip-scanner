@@ -167,6 +167,7 @@ func (a *App) autoSwitch() {
 		return
 	}
 	a.mu.Unlock()
+	a.publicIPAfterNetworkChange()
 	a.onGateway(a.currentGatewayMAC())
 }
 

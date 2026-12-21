@@ -686,6 +686,7 @@ func judgeNAT(igdExt, publicIP string, hop2 netip.Addr) checkResult {
 // ---- the run ----
 
 type netCheckRun struct {
+	ctx context.Context
 	a   *App
 	j   *Job
 	mu  sync.Mutex
@@ -695,6 +696,9 @@ type netCheckRun struct {
 func (r *netCheckRun) set(id string, res checkResult, ip string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.ctx.Err() != nil {
+		return // stopped under way: what the step saw is no finding (finish says "not run")
+	}
 	it := r.rep.item(id)
 	it.Status, it.Text, it.Advice, it.IP = res.Status, sentenceCase(res.Text), sentenceCase(res.Advice), ip
 	it.NotRun = res.NotRun
@@ -741,7 +745,7 @@ func (a *App) runNetCheck(ctx context.Context, j *Job, ports bool) (*NetReport, 
 		}
 	}
 	a.mu.Unlock()
-	run := &netCheckRun{a: a, j: j, rep: rep}
+	run := &netCheckRun{ctx: ctx, a: a, j: j, rep: rep}
 	run.mu.Lock()
 	run.publish()
 	run.mu.Unlock()
