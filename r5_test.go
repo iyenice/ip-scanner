@@ -60,6 +60,9 @@ func speedServer(t *testing.T, down, up int) (*httptest.Server, *atomic.Int64) {
 			http.Error(w, strings.Repeat("x", 500), down)
 			return
 		}
+		if n == 0 {
+			time.Sleep(20 * time.Millisecond) // a latency that every clock can show
+		}
 		_, _ = w.Write(make([]byte, n))
 	})
 	mux.HandleFunc("/__up", func(w http.ResponseWriter, r *http.Request) {

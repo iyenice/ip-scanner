@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/netip"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -311,5 +312,25 @@ func TestR7SpeedTestAcrossProfileSwitch(t *testing.T) {
 	<-j.done
 	if a, b := len(loadIperfHistory(home)), len(loadIperfHistory(app.dir())); a != 1 || b != 0 {
 		t.Fatalf("home %d, office %d (error %v)", a, b, j.view()["error"])
+	}
+}
+
+// Saving a result can take a second (antivirus or Dropbox holding the file). The next client is
+// not turned away as "busy" meanwhile.
+func TestR7IperfServerFreeWhileSaving(t *testing.T) {
+	app, port := startOurServer(t)
+	old := syncFileFn
+	release := make(chan struct{})
+	syncFileFn = func(f *os.File) error { <-release; return old(f) }
+	t.Cleanup(func() {
+		close(release)
+		app.stopIperfServer() // waits for the saves
+		syncFileFn = old
+	})
+	for i := 0; i < 2; i++ {
+		if _, err := iperfRunOnce(context.Background(), "127.0.0.1:"+strconv.Itoa(port), iperfParams{Time: 1, Parallel: 1, Len: 1024}, nil); err != nil {
+			t.Fatalf("test %d: %v", i+1, err)
+		}
+		time.Sleep(300 * time.Millisecond)
 	}
 }

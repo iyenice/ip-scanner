@@ -252,10 +252,7 @@ func (s *iperfServer) handleConn(c net.Conn) {
 	quit := s.quit
 	s.mu.Unlock()
 	s.runTest(c, t, quit)
-	s.mu.Lock()
-	s.cur = nil
-	s.lastActive = time.Now()
-	s.mu.Unlock()
+	s.endTest(t)
 	// Stream connections that arrived but were never used (extra streams, a test that failed
 	// before collecting them): close them, or they stay open.
 	for {
@@ -265,6 +262,16 @@ func (s *iperfServer) handleConn(c net.Conn) {
 		default:
 			return
 		}
+	}
+}
+
+// endTest frees the server for the next client.
+func (s *iperfServer) endTest(t *srvTest) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cur == t {
+		s.cur = nil
+		s.lastActive = time.Now()
 	}
 }
 
@@ -545,6 +552,7 @@ func (s *iperfServer) runTest(ctl net.Conn, t *srvTest, quit chan struct{}) {
 	flip.Reverse = !p.Reverse
 	finishRun(view, flip, own, cres, measured)
 	s.updateTest(info, func(x *IperfServerTest) { x.Running, x.Mbps, x.Seconds = false, view.AvgMbps, view.Seconds })
+	s.endTest(t) // before the disk: saving may take a second, and the next client would be turned away
 	s.a.recordIperfIn(dir, iperfEntryFromRun("server", t.peerIP, info.Name, view))
 }
 
