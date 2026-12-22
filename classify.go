@@ -126,7 +126,7 @@ func osLabel(h *Host, in *fpIn) string {
 		return "Mac"
 	case in.open[3389] || in.open[135] || h.Facts["netbios.name"] != "" || in.findName([]string{"desktop-", "laptop-"}) != "":
 		return "Windows"
-	case in.findName([]string{"ubuntu", "debian", "fedora", "linux", "arch", "mint"}) != "" || in.findSvc([]string{"computer"}) != "":
+	case in.findName([]string{"ubuntu", "debian", "fedora", "linux", "linuxmint"}) != "" || in.findSvc([]string{"computer"}) != "":
 		return "Linux"
 	}
 	return ""
@@ -353,7 +353,7 @@ func classifyRules(h *Host, in *fpIn) classResult {
 	if c, e := x.word("a laptop", "xps", "yoga"); c != "" {
 		return res(typeLaptop, c, e)
 	}
-	if c, e := kw("a smart home device", "shelly", "tasmota", "esphome", "esp_", "esp-", "espressif", "tuya", "smart plug", "bulb", "alexa", "home assistant", "homeassistant", "thermostat", "sensor", "_hap", "homekit", "zigbee", "vacuum", "roborock", "dreame", "air purifier", "kasa"); c != "" {
+	if c, e := kw("a smart home device", "shelly", "tasmota", "esphome", "esp_", "esp-", "espressif", "tuya", "smart plug", "bulb", "alexa", "home assistant", "homeassistant", "thermostat", "sensor", "_hap", "homekit", "zigbee", "vacuum", "roborock", "dreame", "air purifier"); c != "" {
 		return res(typeIoT, c, e)
 	}
 	if c, e := x.word("a smart home device", "plug", "hue", "nest", "echo", "matter"); c != "" {

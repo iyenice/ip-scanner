@@ -268,12 +268,18 @@ func runTrace(ctx context.Context, j *Job, target string, keep bool, gateways ma
 	var nmu sync.Mutex
 	var lookups sync.WaitGroup
 	rounds := 3
+	dest := 0 // how many hops away the destination is, once it has answered
 	for r := 0; keep || r < rounds; r++ {
 		if ctx.Err() != nil {
 			break
 		}
 		t0 := time.Now()
 		replies := traceRound(dst, 30)
+		if n := len(replies); n > 0 && replies[n-1].Reached {
+			dest = n
+		} else if dest > 0 && dest < n {
+			replies = replies[:dest] // it missed this round: a lost reply there, not a longer route
+		}
 		for i, rp := range replies {
 			if i >= len(hops) {
 				hops = append(hops, Hop{TTL: i + 1})

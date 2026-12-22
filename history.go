@@ -288,6 +288,18 @@ func lastHistoriesFor(dir, rng string, n int) []*HistEntry {
 	return out
 }
 
+// lastPortScan returns the newest saved scan of the range that looked at ports.
+func lastPortScan(dir, rng string) *HistEntry {
+	ids := historyIDs(filepath.Join(dir, historyDir))
+	for i := len(ids) - 1; i >= 0; i-- {
+		e, err := loadHistory(dir, ids[i])
+		if err == nil && e.ScanPorts && strings.TrimSpace(e.Range) == strings.TrimSpace(rng) {
+			return e
+		}
+	}
+	return nil
+}
+
 // histMACAt returns the MAC and name recorded for ip in a saved scan.
 func histMACAt(e *HistEntry, ip string) (string, string) {
 	for _, h := range e.Hosts {

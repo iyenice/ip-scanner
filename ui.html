@@ -998,7 +998,7 @@ function renderDetail() {
   if (h.offline) {
     s += '<div class="note">This device answered in the previous scan of this range but not in the last one. It may be switched off or asleep: try Wake, or rescan it.</div>';
   } else if (h.portsScanned) {
-    s += '<div class="sect">Open access points</div>';
+    s += '<div class="sect">Open access points</div>' + (h.portsAt ? '<div class="note">As of ' + esc(fmtWhen(h.portsAt)) + '; the last scan did not check ports. Rescan this device to look again.</div>' : "");
     const ps = h.ports || [];
     const wp = weakPorts(h);
     if (!ps.length) s += '<div class="note">No open ports among the ' + (h.portsChecked || "") + ' checked.</div>';

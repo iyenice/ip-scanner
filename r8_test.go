@@ -51,9 +51,7 @@ func TestR8LockTwoUsersOnePC(t *testing.T) {
 	lockUserFn, lockConfirm = func() string { return user }, time.Millisecond
 	defer func() { lockUserFn, lockConfirm = old, oldC }()
 	root := t.TempDir()
-	if other, _ := acquireFolderLockAs(root, "PC", time.Now()); other != nil {
-		t.Fatalf("first copy refused: %+v", other)
-	} // never stopped: like a crash
+	writeFolderLockAs(root, "PC", time.Now(), time.Now()) // anna's copy runs, or has just crashed
 	user = "ben"
 	other, _ := acquireFolderLockAs(root, "PC", time.Now())
 	if other == nil || other.User != "anna" {

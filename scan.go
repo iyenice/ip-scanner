@@ -31,6 +31,7 @@ type ScanRequest struct {
 	ScanPorts bool     `json:"scanPorts"`
 	TimeoutMs int      `json:"timeoutMs"`
 	Watch     bool     `json:"-"`       // background watch scan: no history
+	KeepPorts bool     `json:"-"`       // network check without ports: keep showing the last known ones
 	Refresh   bool     `json:"refresh"` // 1.4: look again at every device instead of using the cache
 }
 
@@ -87,9 +88,10 @@ type Scanner struct {
 	onNames map[string][]string // distinctive name -> MACs
 	onMACs  map[string]bool
 
-	shared   map[string]bool // MACs that several addresses answered with (noteShared)
-	injected []*Host         // found by a background scan while this one was running (takeInjected)
-	listDone bool            // the running scan has found all it will find: matching by name may start
+	shared    map[string]bool // MACs that several addresses answered with (noteShared)
+	injected  []*Host         // found by a background scan while this one was running (takeInjected)
+	keepPorts bool            // this scan did not look at ports: show the last known ones (carryPorts)
+	listDone  bool            // the running scan has found all it will find: matching by name may start
 
 	// live counters of the running scan
 	discDone    atomic.Int64
@@ -298,6 +300,9 @@ func (s *Scanner) StartRange(req ScanRequest, env scanEnv) error {
 			s.st.Refreshing = true // set before "finished", so no reader sees a gap between the two
 			s.mu.Unlock()
 		}
+		s.mu.Lock()
+		s.keepPorts = req.KeepPorts && !req.ScanPorts
+		s.mu.Unlock()
 		s.finish(ctx, req.Watch)
 		s.refreshPhase(ctx, work, ports, env)
 		// A stopped repeat scan skips the refresh phase: still let Bonjour/UPnP discovery (which
@@ -430,6 +435,10 @@ func (s *Scanner) finish(ctx context.Context, watch bool) {
 		// the scan still counts as running, so nothing else changes the result meanwhile.
 		s.mu.Unlock()
 		prevs := lastHistoriesFor(s.histDir, cur.Range, 2)
+		var portBase *HistEntry
+		if cur.ScanPorts && len(prevs) > 0 && !prevs[0].ScanPorts {
+			portBase = lastPortScan(s.histDir, cur.Range)
+		}
 		if id, err := saveHistory(s.histDir, cur); err == nil {
 			cur.ID = id
 		}
@@ -455,6 +464,11 @@ func (s *Scanner) finish(ctx context.Context, watch bool) {
 		}
 		if prev != nil {
 			s.st.Changes = diffScans(prev, cur)
+			if portBase != nil {
+				// The scan before did not look at ports: compare them with the last one that did.
+				pc := diffScans(portBase, cur)
+				s.st.Changes.NewPorts, s.st.Changes.ClosedPorts = pc.NewPorts, pc.ClosedPorts
+			}
 			for _, np := range s.st.Changes.NewPorts {
 				evs = append(evs, Event{Kind: "port", IP: np.IP, Text: "New port opened: " + np.Port + " on " + firstNonEmpty(np.Name, np.IP)})
 			}
@@ -476,6 +490,9 @@ func (s *Scanner) finish(ctx context.Context, watch bool) {
 				s.hosts[off.IP] = off
 			}
 		}
+	}
+	for _, h := range hs {
+		s.carryPorts(h)
 	}
 	s.st.Running = false
 	s.takeInjected()
@@ -515,6 +532,31 @@ func (s *Scanner) finish(ctx context.Context, watch bool) {
 		s.mu.Unlock()
 		s.onFinish(cp)
 	}
+}
+
+// carryPorts gives a device that this scan saw without looking at its ports the ones it had in
+// the result before, with their date (s.mu held). Only the same device: address and MAC.
+func (s *Scanner) carryPorts(h *Host) {
+	p := s.prev[h.IP]
+	if !s.keepPorts || p == nil || !p.PortsScanned || h.PortsScanned || p.MAC != h.MAC {
+		return
+	}
+	o := p.clone()
+	at := o.Seen
+	if o.PortsAt != nil {
+		at = *o.PortsAt
+	}
+	h.Ports, h.PortsScanned, h.PortsChecked, h.PortsAt = o.Ports, true, o.PortsChecked, &at
+	for i := range h.Ports {
+		if t := h.Ports[i].TLS; t != nil {
+			c := *t
+			c.Cached = true // shown with its age
+			h.Ports[i].TLS = &c
+		}
+	}
+	h.SMB1, h.SNMP = o.SMB1, o.SNMP
+	h.finalize()
+	s.applyMeta(h)
 }
 
 // newDeviceEvent: logged once per device and session (logEventTo).
@@ -772,7 +814,7 @@ func (s *Scanner) inject(hs []*Host) {
 		s.injected = append(s.injected, hs...) // added when the running scan ends
 		return
 	}
-	s.injectLocked(hs)
+	s.injectLocked(hs, true) // the list is older than this find
 }
 
 // takeInjected adds the devices a background scan found while this scan was running. Called with
@@ -781,13 +823,14 @@ func (s *Scanner) takeInjected() {
 	hs := s.injected
 	s.injected = nil
 	if len(hs) > 0 {
-		s.injectLocked(hs)
+		s.injectLocked(hs, false) // the scan that just ended saw these addresses itself
 	}
 }
 
-func (s *Scanner) injectLocked(hs []*Host) {
+func (s *Scanner) injectLocked(hs []*Host, newer bool) {
 	for _, h := range hs {
-		if cur := s.hosts[h.IP]; cur == nil || cur.Offline {
+		// Another device may have taken an address that the last scan saw in use by someone else.
+		if cur := s.hosts[h.IP]; cur == nil || cur.Offline || (newer && h.MAC != "" && cur.MAC != h.MAC && !cur.Self) {
 			c := h.clone()
 			s.applyMeta(c)
 			s.hosts[h.IP] = c
@@ -1849,6 +1892,7 @@ func (s *Scanner) lateHosts(ips []string) {
 	var hs, fresh []*Host
 	for _, ip := range ips {
 		if h := s.hosts[ip]; h != nil {
+			s.carryPorts(h)
 			hs = append(hs, h)
 			if h.New {
 				fresh = append(fresh, h.clone())

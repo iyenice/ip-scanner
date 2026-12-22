@@ -232,16 +232,20 @@ func (m *Monitor) targetsOn() ([]monTarget, []Adapter) {
 	present := map[string]bool{}
 	hs := sc.watchHosts()
 	keys := monitorKeys(hs)
+	usedBy := map[string]bool{} // addresses that a device in the results answers on now
 	for _, h := range hs {
 		present[deviceKey(h)] = true
+		if h.Up && !h.Offline {
+			usedBy[h.IP] = true
+		}
 		if !h.Watched || h.Self || h.IP == gw || !h.addr().Is4() {
 			continue
 		}
 		out = append(out, monTarget{keys[h.IP], h.IP, hostLabel(h)})
 	}
 	for _, w := range sc.known.watchedAbsent(present, time.Now()) {
-		if w.IP == gw {
-			continue
+		if w.IP == gw || usedBy[w.IP] {
+			continue // another device has its address now: an answer there would not be its own
 		}
 		out = append(out, monTarget(w))
 	}

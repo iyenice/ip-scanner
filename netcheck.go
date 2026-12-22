@@ -911,6 +911,11 @@ func (a *App) runNetCheck(ctx context.Context, j *Job, ports bool) (*NetReport, 
 	if st, _, _ := a.sc().snapshot(-1); st.ScanPorts && !st.Started.IsZero() {
 		portsAt = st.Started
 	}
+	for _, h := range before { // ports kept from an earlier scan (a check without ports)
+		if h.PortsAt != nil && portsAt.Before(*h.PortsAt) {
+			portsAt = *h.PortsAt
+		}
+	}
 	if ctx.Err() == nil {
 		run.running("scan")
 		err := a.netCheckScan(ctx, s, ports, ad)
@@ -1000,7 +1005,19 @@ func (a *App) runNetCheck(ctx context.Context, j *Job, ports bool) (*NetReport, 
 // netCheckScan runs a scan of the profile's range: devices only, or with the usual ports.
 func (a *App) netCheckScan(ctx context.Context, s Settings, ports bool, ad *Adapter) error {
 	sc := a.sc()
-	sc.Wait()                                                                  // a scan already running finishes first
+	waitScan := func() bool { // false: the check was stopped meanwhile (the scan goes on)
+		done := make(chan struct{})
+		go func() { sc.Wait(); close(done) }()
+		select {
+		case <-done:
+			return true
+		case <-ctx.Done():
+			return false
+		}
+	}
+	if !waitScan() { // a scan already running finishes first
+		return ctx.Err()
+	}
 	rng, _ := effectiveRange(s.Range, a.env(s.Adapters, s.TimeoutMs).adapters) // another network now: its own range
 	if rng == "" && ad != nil {
 		rng = ad.Range
@@ -1008,17 +1025,13 @@ func (a *App) netCheckScan(ctx context.Context, s Settings, ports bool, ad *Adap
 	if rng == "" {
 		return fmt.Errorf("no IP range set")
 	}
-	req := ScanRequest{Range: rng, Adapters: s.Adapters, Preset: s.Preset, Custom: s.Custom, ScanPorts: ports, TimeoutMs: s.TimeoutMs}
+	req := ScanRequest{Range: rng, Adapters: s.Adapters, Preset: s.Preset, Custom: s.Custom, ScanPorts: ports, KeepPorts: true, TimeoutMs: s.TimeoutMs}
 	if err := sc.StartRange(req, a.env(s.Adapters, s.TimeoutMs)); err != nil {
 		return err
 	}
-	done := make(chan struct{})
-	go func() { sc.Wait(); close(done) }()
-	select {
-	case <-done:
-	case <-ctx.Done():
+	if !waitScan() {
 		sc.Stop()
-		<-done
+		sc.Wait()
 	}
 	return nil
 }

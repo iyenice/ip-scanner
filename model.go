@@ -92,9 +92,11 @@ type Host struct {
 	autoLabel    string
 	sharedMAC    bool // several addresses answer with this MAC: its cached identity is kept per address
 	// PortsScanned: at least one port scan covered this device; PortsChecked: ports in the last one.
-	PortsScanned bool      `json:"portsScanned"`
-	PortsChecked int       `json:"portsChecked"`
-	Seen         time.Time `json:"seen"`
+	PortsScanned bool `json:"portsScanned"`
+	// PortsAt: the last scan did not look at ports; the ones shown are from then.
+	PortsAt      *time.Time `json:"portsAt,omitempty"`
+	PortsChecked int        `json:"portsChecked"`
+	Seen         time.Time  `json:"seen"`
 }
 
 func (h *Host) addr() netip.Addr { a, _ := netip.ParseAddr(h.IP); return a }
@@ -455,7 +457,7 @@ func mergeHost(old, nu *Host, scanned []int) *Host {
 			}
 			m.setPort(p)
 		}
-		m.PortsScanned = true
+		m.PortsScanned, m.PortsAt = true, nil
 		m.PortsChecked = nu.PortsChecked
 	}
 	m.finalize()
