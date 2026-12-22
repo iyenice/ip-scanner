@@ -708,7 +708,7 @@ func TestNullAudit14(t *testing.T) {
 	adaptersFn = func() []Adapter { return nil }
 	app, srv := newProfileApp(t)
 	app.usage = &selfUsage{}
-	for _, p := range []string{"/api/pc?since=0", "/api/about", "/api/window", "/api/self"} {
+	for _, p := range []string{"/api/pc?since=0", "/api/about", "/api/window"} {
 		var nulls []string
 		nullPaths(getJSON(t, srv.URL+p), "", &nulls)
 		for _, n := range nulls {

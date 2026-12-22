@@ -210,10 +210,6 @@ func (l *lifecycle) shouldExit(now time.Time) bool {
 // the app in another browser on this PC; it is removed on exit.
 const sessionFileName = "IPScanner-session.txt"
 
-func writeSessionFile(dir, url string) string {
-	return writeSessionFileNamed(dir, sessionFileName, url)
-}
-
 func writeSessionFileNamed(dir, name, url string) string {
 	if dir == "" {
 		return ""

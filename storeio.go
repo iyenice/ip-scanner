@@ -19,15 +19,6 @@ var unreadable sync.Map // clean path -> error
 
 var readFileFn = os.ReadFile // a hook so tests can simulate a sharing violation
 
-// readStore reads a stored file. os.IsNotExist(err) is the normal "no file"; any other error
-// is retried a few times (antivirus or a sync client often holds a file for a moment) and then
-// marks the file unavailable. A good read does NOT make it available again: only a reader
-// whose result replaces the state that will be saved may do that (readStoreReplacing), else a
-// second, independent reader would let stand-in defaults be saved over the real file (R3-1).
-func readStore(path string) ([]byte, error) {
-	return readStoreOpt(path, false)
-}
-
 // readStoreReplacing is readStore for a loader whose result becomes the state that is saved
 // later (it replaces whatever stood in while the file could not be read): a good read makes
 // the file available for saving again (R2-1).

@@ -102,11 +102,6 @@ func otherLiveLockFor(root, me string, now time.Time) *FolderLock {
 	return l
 }
 
-// writeFolderLock writes or refreshes our lock.
-func writeFolderLock(root string, started, now time.Time) error {
-	return writeFolderLockAs(root, computerNameFn(), started, now)
-}
-
 func writeFolderLockAs(root, me string, started, now time.Time) error {
 	l := FolderLock{Computer: me, User: lockUserFn(), PID: os.Getpid(), Started: started, Heartbeat: now}
 	return writeJSONAtomicAlways(filepath.Join(root, lockFileName), l)
@@ -188,20 +183,10 @@ func acquireFolderLockAs(root, me string, now time.Time) (*FolderLock, func()) {
 // readLockFn reads the lock file (a hook so tests can simulate a file held by another program).
 var readLockFn = os.ReadFile
 
-// releaseFolderLock deletes the lock if it is still ours.
-func releaseFolderLock(root string) { releaseFolderLockAs(root, computerNameFn()) }
-
 func releaseFolderLockAs(root, me string) {
 	if l := readFolderLock(root); l != nil && l.ours(me) && l.PID == os.Getpid() {
 		_ = os.Remove(filepath.Join(root, lockFileName))
 	}
-}
-
-// startFolderLock takes the lock and keeps its heartbeat; stop ends that and releases it.
-func startFolderLock(root string) (stop func()) {
-	started := time.Now()
-	_ = writeFolderLock(root, started, started)
-	return heartbeatFolderLock(root, computerNameFn(), started)
 }
 
 // heartbeatFolderLock refreshes our lock every minute; stop ends that and releases it.

@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"net"
 	"net/http"
 	"runtime"
 	"strconv"
@@ -426,15 +425,4 @@ func (a *App) registerPC(api func(path, method string, fn func(w http.ResponseWr
 		}
 		writeJSON(w, 200, map[string]any{"points": pts, "adapters": ifs, "keep": pcKeep, "self": a.selfUsageInfo()})
 	})
-	api("/api/self", "GET", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, 200, a.selfUsageInfo())
-	})
-}
-
-// linuxIfName maps an interface index to its name (Linux build).
-func linuxIfName(index int) string {
-	if ifc, err := net.InterfaceByIndex(index); err == nil {
-		return ifc.Name
-	}
-	return ""
 }

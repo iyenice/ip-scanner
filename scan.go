@@ -68,8 +68,7 @@ type Scanner struct {
 	cancel  context.CancelFunc
 	done    chan struct{}
 	known   *KnownDB
-	saveFn  func() // called after each finished scan
-	selfIPs map[string]Adapter
+	saveFn  func()        // called after each finished scan
 	histDir string        // folder for scan history ("" = no history)
 	onNew   func([]*Host) // watch mode: devices that are new after a scan
 	// 1.2

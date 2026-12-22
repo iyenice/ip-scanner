@@ -222,7 +222,7 @@ func (m *Monitor) targetsOn() ([]monTarget, []Adapter) {
 		if w.IP == gw {
 			continue
 		}
-		out = append(out, monTarget{w.Key, w.IP, w.Label})
+		out = append(out, monTarget(w))
 	}
 	return out, env.adapters
 }

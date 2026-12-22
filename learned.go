@@ -65,7 +65,7 @@ func loadLearned(dir string) *LearnedDB {
 	}
 	types := map[string]map[string]bool{} // key → the types merged into it
 	for _, r := range f.Rules {
-		if r == nil || r.Key == "" || typeLabels[r.Type] == "" || learnOUIOK(r.OUI) == false {
+		if r == nil || r.Key == "" || typeLabels[r.Type] == "" || !learnOUIOK(r.OUI) {
 			continue
 		}
 		if r.Sources == nil {
@@ -292,12 +292,6 @@ func (l *LearnedDB) views() []LearnedView {
 			From: r.From, Devices: len(r.Sources), Updated: r.Updated})
 	}
 	return out
-}
-
-func (l *LearnedDB) count() int {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return len(l.Rules)
 }
 
 // ---- scanner side ----

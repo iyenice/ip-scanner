@@ -117,9 +117,6 @@ func (a *App) stopIperfServer() {
 	}
 }
 
-// start binds TCP and UDP on the port of every IPv4 address.
-func (s *iperfServer) start(port int, autoStop bool) error { return s.startOn(port, autoStop, "") }
-
 // startOn listens on all IPv4 interfaces (bind "") or on one adapter's address.
 func (s *iperfServer) startOn(port int, autoStop bool, bind string) error {
 	s.mu.Lock()
@@ -752,9 +749,6 @@ var iperfHistMu sync.Mutex
 
 // iperfAdapterRefresh: how often the server status re-reads the adapters (a hook for tests).
 var iperfAdapterRefresh = 5 * time.Second
-
-// recordIperf appends a finished test (oldest dropped beyond 500).
-func (a *App) recordIperf(e IperfEntry) { a.recordIperfIn(a.dir(), e) }
 
 // recordIperfIn saves into the given profile folder: a test that started before a profile
 // switch is recorded where it started, not in the new profile (RV-misc1).

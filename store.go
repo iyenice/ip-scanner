@@ -389,14 +389,6 @@ func (k *KnownDB) retryLocked() {
 	}
 }
 
-// unavailable: the known-devices file could not be read (nothing counts as new).
-func (k *KnownDB) unavailable() bool {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	k.retryLocked()
-	return k.unavail
-}
-
 func (k *KnownDB) save() error {
 	k.mu.Lock()
 	defer k.mu.Unlock()
@@ -546,15 +538,6 @@ func (k *KnownDB) setType(h *Host, typ string) {
 	}
 }
 
-func (k *KnownDB) meta(h *Host) (string, string) {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	if d := k.lookupLocked(h); d != nil {
-		return d.Custom, d.Notes
-	}
-	return "", ""
-}
-
 // setMeta stores a custom name and notes. Naming a device also makes it known.
 func (k *KnownDB) setMeta(h *Host, name, notes string) {
 	k.mu.Lock()
@@ -585,18 +568,6 @@ func newDevice(known map[string]*KnownDevice, h *Host) bool {
 		}
 	}
 	return true
-}
-
-// newKeys lists the keys of up devices not in known (sorted), the "diff" behind the NEW badges.
-func newKeys(known map[string]*KnownDevice, hosts []*Host) []string {
-	var out []string
-	for _, h := range hosts {
-		if h.Up && newDevice(known, h) {
-			out = append(out, deviceKey(h))
-		}
-	}
-	sort.Strings(out)
-	return out
 }
 
 // add records devices as known (all of them, or only already-known ones when onlyKnown).

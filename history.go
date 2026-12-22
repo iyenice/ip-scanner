@@ -250,21 +250,6 @@ func listHistory(dir string) []HistSummary {
 	return out
 }
 
-// lastHistoryFor returns the newest saved scan of the same range (skipping excludeID).
-func lastHistoryFor(dir, rng, excludeID string) *HistEntry {
-	ids := historyIDs(filepath.Join(dir, historyDir))
-	for i := len(ids) - 1; i >= 0; i-- {
-		if ids[i] == excludeID {
-			continue
-		}
-		e, err := loadHistory(dir, ids[i])
-		if err == nil && strings.TrimSpace(e.Range) == strings.TrimSpace(rng) {
-			return e
-		}
-	}
-	return nil
-}
-
 // lastHistoriesFor returns up to n newest saved scans of the same range, newest first.
 func lastHistoriesFor(dir, rng string, n int) []*HistEntry {
 	ids := historyIDs(filepath.Join(dir, historyDir))

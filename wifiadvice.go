@@ -92,9 +92,6 @@ var (
 
 func isDFS(ch int) bool { return ch >= 52 && ch <= 144 }
 
-// isPSC: 6 GHz preferred scanning channels 5, 21, 37, …
-func isPSC(ch int) bool { return ch >= 5 && (ch-5)%16 == 0 }
-
 // span lists the 20 MHz channels a transmission of width w on channel ch occupies.
 func span(band string, ch, w int) []int {
 	if w <= 20 || band == "2.4 GHz" {

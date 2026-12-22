@@ -85,11 +85,6 @@ func (a *App) storeGlobal(s Settings) {
 	_ = a.persistProfiles()
 }
 
-// newScannerFor builds the scanner for a profile folder and loads its last result.
-func (a *App) newScannerFor(dir string) *Scanner {
-	return a.newScannerWith(dir, loadSettings(dir))
-}
-
 // newScannerWith: the same with the settings already read (start and profile switch read them
 // once and use that one value everywhere: R3-1).
 func (a *App) newScannerWith(dir string, set Settings) *Scanner {

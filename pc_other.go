@@ -3,6 +3,7 @@
 package main
 
 import (
+	"net"
 	"os"
 	"strconv"
 	"strings"
@@ -74,4 +75,12 @@ func platformOSVersion() string {
 		return "Linux"
 	}
 	return "Linux " + strings.TrimSpace(string(b))
+}
+
+// linuxIfName maps an interface index to its name.
+func linuxIfName(index int) string {
+	if ifc, err := net.InterfaceByIndex(index); err == nil {
+		return ifc.Name
+	}
+	return ""
 }

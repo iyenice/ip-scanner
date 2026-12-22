@@ -57,8 +57,6 @@ type WifiInfo struct {
 	Error           string         `json:"error,omitempty"`
 }
 
-var errLocationBlocked = errors.New("location access is off")
-
 // freqToChannel converts a centre frequency (MHz) to band and channel number.
 func freqToChannel(mhz int) (band string, ch int) {
 	switch {

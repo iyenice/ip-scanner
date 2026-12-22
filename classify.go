@@ -76,9 +76,6 @@ type classResult struct {
 	Label      string   `json:"label,omitempty"` // product, where it is safe to say ("PlayStation", "Philips Hue")
 }
 
-// classify returns only the type (older callers and tests).
-func classify(h *Host) string { return classifyFull(h).Type }
-
 // classifyFull: the gateway and this PC first, then the best of the fingerprint table and the
 // general rules below, by confidence (on a tie the more specific fingerprint wins).
 func classifyFull(h *Host) classResult {

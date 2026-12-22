@@ -159,7 +159,7 @@ dialog::backdrop{background:rgba(5,8,12,.6)}
 .toast.bad{border-color:#6b2b2b;color:#ffb4ae}
 /* device panel extras */
 .sub2{display:block;font-size:11.5px;color:var(--muted);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tag.offl{background:#1f2328;color:#7b8794;border:1px solid #333b45}
+.tag.offl{background:#1f2328;color:#94a0ad;border:1px solid #333b45}
 .tag.watch{background:#14231d;color:var(--accent);border:1px solid #2f6b52}
 .chg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12.5px;color:var(--muted);background:#121820;border:1px solid var(--line2);border-radius:6px;padding:6px 10px}
 .chg button{background:none;border:0;color:var(--text);font:600 12.5px var(--sans);padding:0;text-decoration:underline dotted;text-underline-offset:3px}
@@ -325,9 +325,8 @@ dialog::backdrop{background:rgba(5,8,12,.6)}
 .prio{font:600 10.5px var(--mono);padding:2px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
 .prio.HIGH{color:var(--amber);border-color:#5a4520}.prio.LOW{color:#9fb3c8}
 .advt td{white-space:normal}
-.sugg{font-size:13px;line-height:1.45;color:#c9f5e0;background:#14231d;border:1px solid #2f6b52;border-radius:8px;padding:10px 12px}
 /* device type: confidence, why, set by hand */
-.sub2.gs{opacity:.62;font-style:italic}
+.sub2.gs{opacity:.85;font-style:italic}
 .tyrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-size:13px}
 .tyrow .k{color:var(--muted);width:44px}
 .tyrow .conf{font-size:11.5px;padding:1px 7px;border-radius:9px;border:1px solid var(--line)}
@@ -425,6 +424,7 @@ button.link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     </div>
   </header>
   <div id="sysBan" class="sysban" aria-live="polite"></div>
+  <main style="display:contents">
   <section class="tabpane" id="tab-devices">
 
   <div class="bar">
@@ -537,6 +537,7 @@ button.link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   <section class="tabpane" id="tab-wifi" hidden>
     <div class="pane" id="wifiPane"></div>
   </section>
+  </main>
 
   <footer class="foot">
     <span id="footState">Ready</span><span id="thispc"></span><span id="footSaved"></span><span class="r">Double-click a row to open its web interface</span>
@@ -831,6 +832,28 @@ function renderHead() {
 // rows again on each update kept a processor core busy on large networks, and a row that is
 // replaced while the mouse is pressed or the keyboard is on it loses the click or the focus.
 let ROWS = new Map();
+// morph shows html in el but keeps the elements that stay: a button that is replaced between
+// press and release loses the click, and one the keyboard is on loses the focus.
+function morph(el, html) {
+  const t = document.createElement("template"); t.innerHTML = html;
+  const same = (a, b) => {
+    let x = a.firstChild, y = b.firstChild;
+    while (y) {
+      const nx = x && x.nextSibling, ny = y.nextSibling;
+      if (!x) a.appendChild(y);
+      else if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.id || "") !== (y.id || "")) a.replaceChild(y, x);
+      else if (x.nodeType !== 1) { if (x.data !== y.data) x.data = y.data; }
+      else {
+        for (const q of [...x.attributes]) if (!y.hasAttribute(q.name)) x.removeAttribute(q.name);
+        for (const q of y.attributes) if (x.getAttribute(q.name) !== q.value) x.setAttribute(q.name, q.value);
+        same(x, y);
+      }
+      x = nx; y = ny;
+    }
+    while (x) { const nx = x.nextSibling; x.remove(); x = nx; }
+  };
+  same(el, t.content);
+}
 function patchRows(tb, list) {
   const next = new Map(), mk = document.createElement("template");
   let at = tb.firstElementChild;
@@ -1204,7 +1227,7 @@ function renderSummary() {
     parts.push('<span class="warn"><b>' + att + "</b> need attention</span>");
   }
   if (nw) parts.push('<span class="new"><b>' + nw + '</b> new</span><button class="btn xs" id="markKnown" title="Remember these devices; they will not be marked NEW again">Mark all as known</button>');
-  $("sumLine").innerHTML = parts.join("");
+  morph($("sumLine"), parts.join(""));
   const off = HOSTS.filter(h => h.offline || !h.up).length, conf = HOSTS.filter(h => (h.conflicts || []).length).length;
   $("counts").innerHTML = HOSTS.length ? '<b style="color:var(--text)">' + up + '</b> online · <b style="color:var(--text)">' + off + '</b> offline' +
     (nw ? ' · <b style="color:var(--amber)">' + nw + '</b> new' : "") + (conf ? ' · <b style="color:#ff6b6b">' + conf + '</b> IP conflict' + (conf === 1 ? "" : "s") : "") : "";
@@ -2037,7 +2060,7 @@ async function loadHealth() {
   const kinds = [...new Set(weak.map(w => ({"smb1": "SMBv1", "cert-self": "self-signed", "cert-expired": "expired cert", "tls-old": "old TLS", "vnc-noauth": "VNC no password", "snmp-public": "SNMP public", "upnp": "UPnP"}[w.kind] || (w.port ? "port " + w.port : "other"))))];
   const wk = tile("Weak spots", String(weak.length), weak.length ? kinds.slice(0, 4).join(", ") : "none found", weak.length ? "warnc" : "good");
   const html = inet + gwt + dns + dev + wk;
-  if ($("tiles").dataset.v !== html) { $("tiles").innerHTML = html; $("tiles").dataset.v = html; }
+  if ($("tiles").dataset.v !== html) { morph($("tiles"), html); $("tiles").dataset.v = html; }
   // timeline
   const from = new Date(r.from);
   const lab = k => { const d = new Date(from.getTime() + k * 3600e3); return d.getHours().toString().padStart(2, "0") + ":00"; };
@@ -2053,7 +2076,7 @@ async function loadHealth() {
   if (!r.samples) L += '<div class="inote">' + (r.monitoring && r.monitoring.on ? "No samples yet: the first one comes within a minute." : "Monitoring is off. Press Start monitoring to ping the gateway and watched devices once a minute.") + '</div>';
   else if (r.firstSample && Date.now() - new Date(r.firstSample).getTime() < 23 * 3600e3)
     L += '<div class="inote">Collecting since ' + esc(fmtWhen(new Date(r.firstSample))) + '. Grey means no data yet; the timeline fills in over the next 24 hours while IP Scanner runs (also in the tray).</div>';
-  if ($("lanes").dataset.v !== L) { $("lanes").innerHTML = L; $("lanes").dataset.v = L; }
+  if ($("lanes").dataset.v !== L) { morph($("lanes"), L); $("lanes").dataset.v = L; }
   $("diag").textContent = r.diagnosis || "";
   const c2 = $("inetCheck2"); if (c2) c2.onclick = () => $("inetCheck") && $("inetCheck").click();
   // ping monitor defaults: gateway and the first watched devices
@@ -2153,7 +2176,7 @@ function renderCheck(running) {
       (det ? '<ul>' + det + '</ul>' : "") + '</div>';
   }).join("") + '</div>';
   const html = head + vrow + list;
-  if (p.dataset.v !== html) { p.innerHTML = html; p.dataset.v = html; }
+  if (NC.shown !== html) { morph(p, html); NC.shown = html; }
   $("ncBtn").disabled = isRun; $("ncBtn2").disabled = isRun;
 }
 function countsText(c, notRun) {
@@ -2199,13 +2222,13 @@ function sparkSVG(samples) {
   return '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="none" stroke="' + (loss > 0.02 ? "#ffc266" : "#3ddc97") + '" stroke-width="1.4" vector-effect="non-scaling-stroke"/>' + lost + '</svg>';
 }
 function renderPM() {
-  $("pmBody").innerHTML = PM.rows.length ? PM.rows.map(r => {
+  morph($("pmBody"), PM.rows.length ? PM.rows.map(r => {
     const ok = r.s.filter(x => x != null);
     const avg = ok.length ? (ok.reduce((a, b) => a + b, 0) / ok.length) : null;
     const loss = r.s.length ? (r.s.length - ok.length) * 100 / r.s.length : 0;
     return '<tr><td title="' + esc(r.label) + '">' + (hostBy(r.ip) ? '<button class="link" data-open="' + esc(r.ip) + '">' + esc(r.label) + '</button>' : esc(r.label)) + '</td><td class="m">' + esc(r.ip) + '</td><td>' + sparkSVG(r.s) + '</td><td class="r m">' + (avg == null ? "–" : fmtMs(avg)) +
       '</td><td class="r m ' + (loss > 2 ? "warnc" : "good") + '">' + (r.s.length ? loss.toFixed(loss && loss < 10 ? 1 : 0) + "%" : "–") + '</td><td><button class="btn xs" data-rm="' + esc(r.ip) + '" aria-label="Remove ' + esc(r.label) + '">✕</button></td></tr>';
-  }).join("") : '<tr><td colspan="6" class="inote">Add a device to ping it every 2 seconds.</td></tr>';
+  }).join("") : '<tr><td colspan="6" class="inote">Add a device to ping it every 2 seconds.</td></tr>');
 }
 async function pmTick(gen) {
   if (TAB !== "health" || gen !== healthGen) return;
