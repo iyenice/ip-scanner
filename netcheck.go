@@ -734,6 +734,14 @@ func (r *netCheckRun) publish() {
 // dnsServersFn lists the PC's DNS servers (GetNetworkParams on Windows, resolv.conf elsewhere).
 var dnsServersFn = platformDNSServers
 
+// sysResolveFn asks the system's own resolver for a name (whatever servers it uses).
+var sysResolveFn = func(ctx context.Context, name string) error {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	_, err := net.DefaultResolver.LookupHost(ctx, name)
+	return err
+}
+
 func (a *App) runNetCheck(ctx context.Context, j *Job, ports bool) (*NetReport, error) {
 	rep := newReport()
 	rep.IncludePorts = ports
@@ -774,7 +782,14 @@ func (a *App) runNetCheck(ctx context.Context, j *Job, ports bool) (*NetReport, 
 	if wifi != nil {
 		wconn = wifi.Current
 	}
-	run.set("conn", judgeConnection(ad, dns, wconn), "")
+	// GetNetworkParams lists IPv4 servers only. With none, ask Windows itself: names may well
+	// resolve through a DNS server set over IPv6.
+	sysDNS := len(dns) == 0 && ad != nil && ad.IP != "" && sysResolveFn(ctx, checkDNSNames[0]) == nil
+	shown := dns
+	if sysDNS {
+		shown = []string{"working (no IPv4 server listed)"}
+	}
+	run.set("conn", judgeConnection(ad, shown, wconn), "")
 	gw := ""
 	if ad != nil {
 		gw = ad.Gateway
@@ -801,6 +816,8 @@ func (a *App) runNetCheck(ctx context.Context, j *Job, ports bool) (*NetReport, 
 		server := ""
 		if len(dns) > 0 {
 			server = dns[0]
+		} else if sysDNS {
+			server = "used by Windows"
 		} else {
 			server = gw
 		}
@@ -812,6 +829,15 @@ func (a *App) runNetCheck(ctx context.Context, j *Job, ports bool) (*NetReport, 
 				wg.Add(1)
 				go func(i int, n string) {
 					defer wg.Done()
+					if sysDNS {
+						t0 := time.Now()
+						err := sysResolveFn(ctx, n)
+						tries[i] = dnsTry{Name: n, Ms: int(time.Since(t0).Milliseconds()), OK: err == nil}
+						if err != nil {
+							tries[i].Err = "no answer"
+						}
+						return
+					}
 					r := dnsLookup(ctx, server, "dns", n, 1)
 					tries[i] = dnsTry{Name: n, Ms: r.Ms, OK: r.Error == "" && r.Rcode == "OK" && len(r.Records) > 0, Err: r.Error}
 					if r.Error == "" && r.Rcode != "OK" {

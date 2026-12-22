@@ -16,7 +16,7 @@ import (
 // makes the sync service create conflicting copies of the settings, known devices and history.
 // So the copy that starts first writes IPScanner-lock.json in the top folder (computer name,
 // process id, start time) and refreshes its heartbeat every minute. A copy that starts on
-// another computer while that heartbeat is fresh (under 3 minutes) asks: Quit, or run anyway
+// another computer (or under another Windows user) while that heartbeat is fresh (under 3 minutes) asks: Quit, or run anyway
 // read-only (nothing is saved to the shared files). A lock without a fresh heartbeat is stale
 // and taken over; the lock is deleted on exit. A second start on the same PC keeps the
 // single-instance behaviour (the running copy's window comes up).
@@ -38,6 +38,7 @@ const (
 
 type FolderLock struct {
 	Computer  string    `json:"computer"`
+	User      string    `json:"user,omitempty"` // two people signed in to one PC are two copies
 	PID       int       `json:"pid"`
 	Started   time.Time `json:"started"`
 	Heartbeat time.Time `json:"heartbeat"`
@@ -54,13 +55,23 @@ var computerNameFn = func() string {
 	return n
 }
 
+// lockUserFn: the signed-in user ("" when unknown).
+var lockUserFn = func() string { return os.Getenv("USERNAME") }
+
+// ours: the lock belongs to this user on this computer. The single-instance check lets only one
+// copy run per signed-in user, so such a lock is a leftover. Another user's lock is not: Windows
+// lets both copies run, and they would write the same files.
+func (l *FolderLock) ours(me string) bool {
+	return strings.EqualFold(l.Computer, me) && (l.User == "" || strings.EqualFold(l.User, lockUserFn()))
+}
+
 // readOnlyMode: no writes to the shared files (settings, known devices, history, monitor,
 // events, cache, profiles). Exports and saved reports are new files and still allowed.
 var readOnlyMode atomic.Bool
 
 func writesAllowed() bool { return !readOnlyMode.Load() }
 
-var errReadOnly = errors.New("Read-only: IP Scanner is also running from this folder on another PC, so nothing is saved here")
+var errReadOnly = errors.New("Read-only: IP Scanner is also running from this folder on another PC or under another Windows user, so nothing is saved here")
 
 func readFolderLock(root string) *FolderLock {
 	b, err := os.ReadFile(filepath.Join(root, lockFileName))
@@ -82,7 +93,7 @@ func otherLiveLock(root string, now time.Time) *FolderLock {
 
 func otherLiveLockFor(root, me string, now time.Time) *FolderLock {
 	l := readFolderLock(root)
-	if l == nil || strings.EqualFold(l.Computer, me) {
+	if l == nil || l.ours(me) {
 		return nil
 	}
 	if age := now.Sub(l.Heartbeat); age > lockStale || age < -lockStale {
@@ -97,7 +108,7 @@ func writeFolderLock(root string, started, now time.Time) error {
 }
 
 func writeFolderLockAs(root, me string, started, now time.Time) error {
-	l := FolderLock{Computer: me, PID: os.Getpid(), Started: started, Heartbeat: now}
+	l := FolderLock{Computer: me, User: lockUserFn(), PID: os.Getpid(), Started: started, Heartbeat: now}
 	return writeJSONAtomicAlways(filepath.Join(root, lockFileName), l)
 }
 
@@ -126,7 +137,7 @@ func acquireFolderLockAs(root, me string, now time.Time) (*FolderLock, func()) {
 		if err == nil {
 			var l FolderLock
 			parsed := json.Unmarshal(b, &l) == nil && l.Computer != ""
-			if parsed && !strings.EqualFold(l.Computer, me) {
+			if parsed && !l.ours(me) {
 				if age := now.Sub(l.Heartbeat); age <= lockStale && age >= -lockStale {
 					return &l, nil // live lock of another copy: read-only
 				}
@@ -150,7 +161,7 @@ func acquireFolderLockAs(root, me string, now time.Time) (*FolderLock, func()) {
 			}
 			return nil, func() {} // the folder check at start decides about unwritable folders
 		}
-		b, _ = json.Marshal(FolderLock{Computer: me, PID: os.Getpid(), Started: now, Heartbeat: now})
+		b, _ = json.Marshal(FolderLock{Computer: me, User: lockUserFn(), PID: os.Getpid(), Started: now, Heartbeat: now})
 		_, werr := f.Write(b)
 		f.Close()
 		if werr != nil {
@@ -159,7 +170,7 @@ func acquireFolderLockAs(root, me string, now time.Time) (*FolderLock, func()) {
 		}
 		// Read it back a moment later: keep it only if it is still ours (RV7).
 		time.Sleep(lockConfirm)
-		if l := readFolderLock(root); l != nil && !strings.EqualFold(l.Computer, me) {
+		if l := readFolderLock(root); l != nil && !l.ours(me) {
 			return l, nil
 		}
 		return nil, heartbeatFolderLock(root, me, now)
@@ -168,7 +179,7 @@ func acquireFolderLockAs(root, me string, now time.Time) (*FolderLock, func()) {
 		// Still unreadable after about a second: never take the folder over blind (R2-8).
 		return &FolderLock{Unreadable: readErr.Error()}, nil
 	}
-	if l := readFolderLock(root); l != nil && !strings.EqualFold(l.Computer, me) {
+	if l := readFolderLock(root); l != nil && !l.ours(me) {
 		return l, nil
 	}
 	return nil, func() {}
@@ -181,7 +192,7 @@ var readLockFn = os.ReadFile
 func releaseFolderLock(root string) { releaseFolderLockAs(root, computerNameFn()) }
 
 func releaseFolderLockAs(root, me string) {
-	if l := readFolderLock(root); l != nil && strings.EqualFold(l.Computer, me) && l.PID == os.Getpid() {
+	if l := readFolderLock(root); l != nil && l.ours(me) && l.PID == os.Getpid() {
 		_ = os.Remove(filepath.Join(root, lockFileName))
 	}
 }
@@ -208,7 +219,7 @@ func heartbeatFolderLock(root, me string, started time.Time) (stop func()) {
 			case now := <-t.C:
 				// Another computer's live lock replaced ours (simultaneous start, a stale takeover
 				// after sleep, a late sync): leave it and become read-only (RV7).
-				if l := readFolderLock(root); l != nil && !strings.EqualFold(l.Computer, me) {
+				if l := readFolderLock(root); l != nil && !l.ours(me) {
 					if age := now.Sub(l.Heartbeat); age <= lockStale && age >= -lockStale {
 						lockLostFn(l)
 						return

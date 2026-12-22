@@ -42,7 +42,7 @@ button:disabled{opacity:.45;cursor:default}
 .pcsvg{display:block;width:100%;height:84px;background:#12171d;border:1px solid var(--line2);border-radius:6px}
 .pcl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
 .pcl i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
-.hdr .right{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.hdr .right{margin-left:auto;padding:6px 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .hdr .right .m{color:var(--text)}
 .hbtn{height:30px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font:500 12px var(--sans);display:inline-flex;align-items:center;gap:6px}
 .hbtn.warn{color:var(--amber);border-color:#5a4520;background:#2a2113}
@@ -827,36 +827,54 @@ function renderHead() {
     ' <span class="arr">' + (SORT.key === c.key ? (SORT.dir > 0 ? "▲" : "▼") : "") + '</span></th>').join("");
 }
 
+// patchRows brings the table in line with list and touches only rows that changed. Building all
+// rows again on each update kept a processor core busy on large networks, and a row that is
+// replaced while the mouse is pressed or the keyboard is on it loses the click or the focus.
+let ROWS = new Map();
+function patchRows(tb, list) {
+  const next = new Map(), mk = document.createElement("template");
+  let at = tb.firstElementChild;
+  for (const r of list) {
+    let x = ROWS.get(r.key);
+    if (!x) {
+      mk.innerHTML = r.open + r.inner + "</tr>";
+      x = {el: mk.content.firstElementChild, inner: r.inner, cls: ""};
+    } else if (x.inner !== r.inner) { x.el.innerHTML = r.inner; x.inner = r.inner; }
+    if (x.cls !== r.cls) { x.el.className = r.cls; x.cls = r.cls; }
+    next.set(r.key, x);
+    if (x.el === at) at = at.nextElementSibling;
+    else tb.insertBefore(x.el, at);
+  }
+  ROWS.forEach((x, k) => { if (next.get(k) !== x) x.el.remove(); });
+  ROWS = next;
+}
 function renderTable() {
   renderHead();
   const cols = visibleColumns();
   const rows = filtered();
   const rowHTML = h => {
     const cls = (h.ip === SEL ? "sel " : "") + (h.up ? "" : "down");
-    return '<tr tabindex="0" data-ip="' + esc(h.ip) + '" class="' + cls + '">' + cols.map(c => {
+    return {key: h.ip, open: '<tr tabindex="0" data-ip="' + esc(h.ip) + '">', cls, inner: cols.map(c => {
       const st = c.align ? ' style="text-align:' + c.align + '"' : "";
       if (c.row) return '<th scope="row"' + st + '>' + c.cell(h) + '</th>';
       return '<td' + (c.cls ? ' class="' + c.cls + '"' : "") + st + '>' + c.cell(h) + '</td>';
-    }).join("") + '</tr>';
+    }).join("")};
   };
-  let html;
+  let list;
   if (VIEW === "groups") {
     const all = HOSTS.filter(h => showOffline || !h.offline);
-    html = GROUPS.map(([k, label]) => {
+    list = GROUPS.flatMap(([k, label]) => {
       const inG = rows.filter(h => groupOf(h) === k);
       const totalG = all.filter(h => groupOf(h) === k).length;
-      if (!inG.length) return "";
+      if (!inG.length) return [];
       const open = !COLLAPSED.has(k);
-      return '<tr class="grp" data-grp="' + k + '"><td colspan="' + cols.length + '"><button class="gh" aria-expanded="' + open + '">' + (open ? "▾" : "▸") + " " + esc(label) +
-        ' <span class="cnt">' + (inG.length === totalG ? inG.length : inG.length + " of " + totalG) + '</span></button></td></tr>' + (open ? inG.map(rowHTML).join("") : "");
-    }).join("");
+      return [{key: "group " + k, open: '<tr data-grp="' + k + '">', cls: "grp", inner: '<td colspan="' + cols.length + '"><button class="gh" aria-expanded="' + open + '">' + (open ? "▾" : "▸") + " " + esc(label) +
+        ' <span class="cnt">' + (inG.length === totalG ? inG.length : inG.length + " of " + totalG) + '</span></button></td>'}].concat(open ? inG.map(rowHTML) : []);
+    });
   } else {
-    html = rows.map(rowHTML).join("");
+    list = rows.map(rowHTML);
   }
-  // Replacing the rows while the mouse is pressed loses the click, so only
-  // touch the DOM when something visible changed.
-  const tb = $("tbody");
-  if (tb.dataset.v !== html) { tb.innerHTML = html; tb.dataset.v = html; }
+  patchRows($("tbody"), list);
   const em = $("empty");
   if (!HOSTS.length) { em.hidden = false; em.textContent = STATUS.running ? "Looking for devices…" : "Press Scan to find the devices on your network."; }
   else if (!rows.length) { em.hidden = false; em.textContent = CF ? "No device in this group." : "No device matches the filter."; }
@@ -1724,7 +1742,7 @@ async function init() {
   if (INFO.lockAsk) {
     const l = INFO.lockOther || {};
     if (l.unreadable) $("lockText").textContent = "IP Scanner could not read its lock file (IPScanner-lock.json: " + l.unreadable + "), so it cannot tell whether another PC is using this folder. Another program (antivirus, Dropbox) may be holding the file.";
-    else $("lockText").textContent = "IP Scanner is already running from this folder on " + (l.computer || "another PC") + (l.started ? " (since " + new Date(l.started).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}) + ")" : "") + ". Running both at once makes Dropbox create conflicting copies.";
+    else $("lockText").textContent = "IP Scanner is already running from this folder on " + lockWho(l) + (l.started ? " (since " + new Date(l.started).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}) + ")" : "") + ". Running both at once makes Dropbox create conflicting copies.";
     $("lockDlg").showModal();
   }
   $("footSaved").textContent = "Saved in " + (INFO.topDir || INFO.dataDir);
@@ -1739,11 +1757,12 @@ async function init() {
   if (BOOT && BOOT.state) pollTimer = setTimeout(poll, 300); else poll();
 }
 // ---- banners above the tabs: read-only folder, new network ----
+function lockWho(l) { return l.computer ? l.computer + (l.user ? " (" + l.user + ")" : "") : "another PC"; }
 let NETBAN = null, BAN_V = "", RENAMING = false;
 function renderBanners() {
   let h = "";
   if (INFO && INFO.readOnly) {
-    const pc = INFO.lockOther && INFO.lockOther.computer ? INFO.lockOther.computer : "another PC";
+    const pc = lockWho(INFO.lockOther || {});
     const unr = INFO.lockOther && INFO.lockOther.unreadable;
     h += '<div class="bn ro" role="status"><b>Read-only</b><span>' + (unr
       ? 'The lock file could not be read (' + esc(unr) + '), so IP Scanner cannot tell whether another PC uses this folder. Nothing is saved here; restart IP Scanner to try again.'
@@ -2254,7 +2273,9 @@ const out = (html) => { const o = $("tOut"); if (o) o.innerHTML = html; };
 const v = id => ($(id) ? $(id).value.trim() : "");
 async function toolClick(e) {
   const b = e.target.closest("[data-go]"); if (!b) return;
-  const kind = b.dataset.go;
+  const kind = b.dataset.go, tool = TOOL;
+  // An answer that comes after switching to another tool must not be shown there.
+  const out = html => { const o = $("tOut"); if (o && TOOL === tool) o.innerHTML = html; };
   try {
     if (kind === "ping") {
       if (tpingTimer !== null) { stopToolLoops(); b.textContent = "Start"; return; }
@@ -2276,7 +2297,7 @@ async function toolClick(e) {
     } else if (kind === "trace") {
       if (TJ.trace && TJ.trace.running) { await api("/api/tools/stop", {id: TJ.trace.id}); return; }
       const host = v("tHost"); if (!host) return toast("Enter a host or IP", true);
-      startJob("trace", "/api/tools/trace", {host, keep: $("tKeep").checked}, b, "Trace", renderTrace);
+      await startJob("trace", "/api/tools/trace", {host, keep: $("tKeep").checked}, b, "Trace", renderTrace);
     } else if (kind === "dns") {
       out('<div class="inote" style="margin-top:12px">Asking…</div>');
       const r = await api("/api/tools/dns", {name: v("tName"), type: v("tType"), public: $("tPub").checked});
@@ -2286,7 +2307,7 @@ async function toolClick(e) {
         '</tbody></table><div class="inote" style="margin-top:8px">' + (r.servers.length > 1 ? (r.agree ? "All servers agree." : '<span class="warnc">The servers give different answers.</span> That is normal for big sites that answer by location; for your own names it points to a stale or wrong record.') : "Tick the box to compare with 1.1.1.1 and 8.8.8.8 (uses the internet).") + '</div>');
     } else if (kind === "ports") {
       if (TJ.portscan && TJ.portscan.running) { await api("/api/tools/stop", {id: TJ.portscan.id}); return; }
-      startJob("portscan", "/api/tools/portscan", {host: v("tHost"), ports: v("tPorts"), udp: $("tUdp").checked}, b, "Scan", renderPortScan);
+      await startJob("portscan", "/api/tools/portscan", {host: v("tHost"), ports: v("tPorts"), udp: $("tUdp").checked}, b, "Scan", renderPortScan);
     } else if (kind === "subnet") {
       const r = await api("/api/tools/subnet?q=" + encodeURIComponent(v("tQ")) + "&split=" + encodeURIComponent(v("tSplit") || "0"));
       const kv = (k, x) => '<div class="kv2"><span>' + esc(k) + '</span><span class="m">' + esc(x) + '</span></div>';
@@ -2305,7 +2326,7 @@ async function toolClick(e) {
       out('<div class="good" style="margin-top:12px">Wake packet sent to ' + esc(r.mac) + ' via ' + esc(r.sentTo) + '.</div><div class="inote">The device wakes only if Wake-on-LAN is turned on in its BIOS/settings and it is wired (most Wi-Fi devices cannot be woken).</div>');
     } else if (kind === "speed") {
       if (TJ.speed && TJ.speed.running) { await api("/api/tools/stop", {id: TJ.speed.id}); return; }
-      startJob("speed", "/api/tools/speed", {}, b, "Start", renderSpeed);
+      await startJob("speed", "/api/tools/speed", {}, b, "Start", renderSpeed);
     }
   } catch (err) { out('<div class="err" style="margin-top:12px">' + esc(err.message) + '</div>'); }
 }

@@ -237,15 +237,28 @@ func fetchLimited(ctx context.Context, u string, limit int64) ([]byte, error) {
 
 // discoverUPnP runs an SSDP search and reads the description of each device in scope.
 func discoverUPnP(ctx context.Context, locals []netip.Addr, wait time.Duration, ps *passiveSet, inScope func(string) bool) {
-	replies := searchSSDP(ctx, locals, "ssdp:all", wait)
+	readUPnPDevices(ctx, searchSSDP(ctx, locals, "ssdp:all", wait), ps, inScope)
+}
+
+const upnpFetchers = 8 // descriptions read at the same time
+
+// readUPnPDevices reads the description each reply points to and stores what the devices say.
+// The descriptions are fetched side by side (one that does not answer takes 2.5 s, and a scan
+// waits for this), but applied in the order of the replies, so the result does not depend on
+// which device was quicker.
+func readUPnPDevices(ctx context.Context, replies []ssdpReply, ps *passiveSet, inScope func(string) bool) {
+	type job struct {
+		r    ssdpReply
+		body []byte
+	}
 	seen := map[string]bool{}
+	var jobs []*job
 	for _, r := range replies {
 		if inScope != nil && !inScope(r.From) {
 			continue
 		}
 		ps.mu.Lock()
-		pi := ps.get(r.From)
-		if pi.Via == "" {
+		if pi := ps.get(r.From); pi.Via == "" {
 			pi.Via = "ssdp"
 		}
 		ps.mu.Unlock()
@@ -253,21 +266,34 @@ func discoverUPnP(ctx context.Context, locals []netip.Addr, wait time.Duration, 
 			continue
 		}
 		seen[r.Location] = true
-		if _, ok := locationAllowed(r.Location, r.From, inScope); !ok {
+		if _, ok := locationAllowed(r.Location, r.From, inScope); ok {
+			jobs = append(jobs, &job{r: r})
+		}
+	}
+	sem := make(chan struct{}, upnpFetchers)
+	var wg sync.WaitGroup
+	for _, jb := range jobs {
+		sem <- struct{}{}
+		wg.Add(1)
+		go func() {
+			defer func() { <-sem; wg.Done() }()
+			fctx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
+			defer cancel()
+			jb.body, _ = fetchLimited(fctx, jb.r.Location, 256<<10)
+		}()
+	}
+	wg.Wait()
+	for _, jb := range jobs {
+		if jb.body == nil {
 			continue
 		}
-		fctx, cancel := context.WithTimeout(ctx, 2500*time.Millisecond)
-		body, err := fetchLimited(fctx, r.Location, 256<<10)
-		cancel()
-		if err != nil {
-			continue
-		}
+		r, body := jb.r, jb.body
 		root, err := parseDeviceXML(body)
 		if err != nil {
 			continue
 		}
 		ps.mu.Lock()
-		pi = ps.get(r.From)
+		pi := ps.get(r.From)
 		root.Device.walk(func(d *upnpDevice) {
 			pi.addService(upnpLabel(d.DeviceType))
 		})

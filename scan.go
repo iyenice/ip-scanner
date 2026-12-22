@@ -88,7 +88,8 @@ type Scanner struct {
 	onNames map[string][]string // distinctive name -> MACs
 	onMACs  map[string]bool
 
-	listDone bool // the running scan has found all it will find: matching by name may start
+	injected []*Host // found by a background scan while this one was running (takeInjected)
+	listDone bool    // the running scan has found all it will find: matching by name may start
 
 	// live counters of the running scan
 	discDone    atomic.Int64
@@ -379,6 +380,7 @@ func (s *Scanner) StartHost(ip string, ports []int, env scanEnv) error {
 		}
 		s.st.Progress = 1
 		s.cancel = nil
+		s.takeInjected()
 		s.rev++
 		s.mu.Unlock()
 		if s.saveFn != nil {
@@ -471,6 +473,7 @@ func (s *Scanner) finish(ctx context.Context, watch bool) {
 		}
 	}
 	s.st.Running = false
+	s.takeInjected()
 	s.st.Elapsed = elapsed
 	s.st.Checked = int(s.discDone.Load())
 	if finished {
@@ -761,8 +764,23 @@ func (s *Scanner) inject(hs []*Host) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.st.Running {
+		s.injected = append(s.injected, hs...) // added when the running scan ends
 		return
 	}
+	s.injectLocked(hs)
+}
+
+// takeInjected adds the devices a background scan found while this scan was running. Called with
+// the lock held, when the scan has ended.
+func (s *Scanner) takeInjected() {
+	hs := s.injected
+	s.injected = nil
+	if len(hs) > 0 {
+		s.injectLocked(hs)
+	}
+}
+
+func (s *Scanner) injectLocked(hs []*Host) {
 	for _, h := range hs {
 		if cur := s.hosts[h.IP]; cur == nil || cur.Offline {
 			c := h.clone()

@@ -508,8 +508,12 @@ func slowLimit(key string) int {
 	return slowLANms
 }
 
-// laneStart: the timeline has 24 clock-hour segments, the last one being the current hour.
-func laneStart(now time.Time) time.Time { return now.Truncate(time.Hour).Add(-23 * time.Hour) }
+// laneStart: the timeline has 24 clock-hour segments, the last one being the current hour. The
+// hour starts by the local clock: Truncate counts from UTC, 30 or 45 minutes off in some zones.
+func laneStart(now time.Time) time.Time {
+	into := time.Duration(now.Minute())*time.Minute + time.Duration(now.Second())*time.Second + time.Duration(now.Nanosecond())
+	return now.Add(-into).Add(-23 * time.Hour)
+}
 
 // buildLanes makes hourly segments for the last 24 h (24 segments, oldest first).
 func buildLanes(samples []Sample, now time.Time, lanes []Lane) []Lane {
