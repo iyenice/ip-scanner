@@ -90,6 +90,7 @@ type Host struct {
 	// TrustPending: matched by name to a device that was trusted; tick Trusted to confirm (RV10).
 	TrustPending bool `json:"trustPending,omitempty"`
 	autoLabel    string
+	sharedMAC    bool // several addresses answer with this MAC: its cached identity is kept per address
 	// PortsScanned: at least one port scan covered this device; PortsChecked: ports in the last one.
 	PortsScanned bool      `json:"portsScanned"`
 	PortsChecked int       `json:"portsChecked"`

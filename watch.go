@@ -145,7 +145,7 @@ func (w *Watcher) scanNow() {
 	sc.logEvent = main.logEvent                             // the profile's own event log
 	sc.learned = main.learned
 	var fresh []*Host
-	sc.onNew = func(hs []*Host) { fresh = hs }
+	sc.onNew = func(hs []*Host) { fresh = append(fresh, hs...) } // again for devices found late
 	w.mu.Lock()
 	w.cur = sc
 	w.mu.Unlock()

@@ -465,6 +465,22 @@ func metaOf(d *KnownDevice) DeviceMeta {
 		TrustPending: d.TrustPending, MatchPending: d.MatchPending}
 }
 
+// sameName: one of the names is what the known device h was called when it was last seen.
+func (k *KnownDB) sameName(h *Host, names []NameEntry) bool {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	d := k.Devices[deviceKey(h)]
+	if d == nil || normName(d.Name) == "" || nameIsGeneric(normName(d.Name)) {
+		return false
+	}
+	for _, n := range names {
+		if normName(n.Name) == normName(d.Name) {
+			return true
+		}
+	}
+	return false
+}
+
 // setFlags stores trust and watch choices (nil = unchanged). It makes the device known.
 func (k *KnownDB) setFlags(h *Host, trusted *bool, watch *bool) {
 	k.mu.Lock()
@@ -576,8 +592,12 @@ func (k *KnownDB) add(hosts []*Host, onlyKnown bool) {
 	defer k.mu.Unlock()
 	now := time.Now()
 	online := map[string]bool{} // devices up in this scan: never merged with each other
+	upAt := map[string]bool{}   // key + address of every row up in this scan
 	names := map[string]int{}   // distinctive names of devices up in this scan
 	for _, h := range hosts {
+		if h.Up && !h.Offline {
+			upAt[deviceKey(h)+" "+h.IP] = true
+		}
 		if h.Up && !h.Offline && h.MAC != "" {
 			online[h.MAC] = true
 			if n := distinctiveName(h); n != "" {
@@ -618,6 +638,11 @@ func (k *KnownDB) add(hosts []*Host, onlyKnown bool) {
 			d.MatchPending, d.TrustPending = false, false
 		}
 		d.LastSeen = now
+		if d.IP != "" && d.IP != h.IP && upAt[key+" "+d.IP] {
+			// Another address of the same card (or a device behind the same extender): the one
+			// on record is still there, so its address, name and type stay.
+			continue
+		}
 		if len(d.IPs) == 0 && d.IP != "" {
 			d.IPs = []IPSeen{{IP: d.IP, Since: d.FirstSeen}}
 		}

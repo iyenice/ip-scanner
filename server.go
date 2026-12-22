@@ -435,6 +435,12 @@ func (a *App) apiScan(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, "bad request")
 		return
 	}
+	// A range that cannot be scanned is not saved either: background scans use the saved one and
+	// would stop finding anything without a word.
+	if _, err := parseRange(req.Range); err != nil {
+		fail(w, 400, err.Error())
+		return
+	}
 	// Which network is this? A known router of another profile switches to it, an unknown
 	// router (when this profile knows its own) makes a new profile, before anything is scanned
 	// into the wrong one.

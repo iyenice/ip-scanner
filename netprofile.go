@@ -47,17 +47,20 @@ func (a *App) onGateway(mac string) {
 	}
 	cur := a.profiles.active()
 	target := a.profiles.byGatewayMAC(mac)
-	var curCopy Profile
+	var curCopy, to Profile // copies: the list may change once the lock is released
 	if cur != nil {
 		curCopy = *cur
+	}
+	if target != nil {
+		to = *target
 	}
 	a.mu.Unlock()
 	if cur == nil {
 		return
 	}
 	if target != nil {
-		if target.ID != curCopy.ID && !a.sc().snapshotRunning() {
-			_ = a.switchProfile(target.ID, "Switched to profile "+target.Name+" (its router answered)")
+		if to.ID != curCopy.ID && !a.sc().snapshotRunning() {
+			_ = a.switchProfile(to.ID, "Switched to profile "+to.Name+" (its router answered)")
 		}
 		return
 	}

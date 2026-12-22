@@ -100,29 +100,54 @@ func histFromHosts(st Status, hs []*Host) *HistEntry {
 	return e
 }
 
+// matchHistHosts finds each device of cur in prev (its index, -1 = not there). The key alone is
+// not enough: one network card can have several addresses, and a Wi-Fi extender answers with its
+// own MAC for every device behind it. The same key and address goes first; what is left with the
+// same key is a device whose address changed.
+func matchHistHosts(prev, cur []HistHost) []int {
+	exact, byKey := map[string]int{}, map[string][]int{}
+	for i, h := range prev {
+		exact[h.Key+" "+h.IP] = i
+	}
+	out, used := make([]int, len(cur)), map[int]bool{}
+	for i, h := range cur {
+		out[i] = -1
+		if p, ok := exact[h.Key+" "+h.IP]; ok && !used[p] {
+			out[i], used[p] = p, true
+		}
+	}
+	for i, h := range prev {
+		if !used[i] {
+			byKey[h.Key] = append(byKey[h.Key], i)
+		}
+	}
+	for i, h := range cur {
+		if left := byKey[h.Key]; out[i] < 0 && len(left) > 0 {
+			out[i], byKey[h.Key] = left[0], left[1:]
+		}
+	}
+	return out
+}
+
 // diffScans compares two scans. Ports are compared only for devices in both scans and only
 // when both scans checked ports.
 func diffScans(prev, cur *HistEntry) *ScanChanges {
 	c := &ScanChanges{Since: prev.Time, Appeared: []string{}, Disappeared: []string{}, NewPorts: []DiffItem{}, ClosedPorts: []DiffItem{}}
 	c.Details.Appeared, c.Details.Disappeared = []DiffItem{}, []DiffItem{}
-	pm := map[string]HistHost{}
-	for _, h := range prev.Hosts {
-		pm[h.Key] = h
-	}
-	cm := map[string]HistHost{}
-	for _, h := range cur.Hosts {
-		cm[h.Key] = h
-	}
-	for _, h := range cur.Hosts {
-		old, ok := pm[h.Key]
-		if !ok {
+	before := matchHistHosts(prev.Hosts, cur.Hosts)
+	still := map[int]bool{}
+	for i, h := range cur.Hosts {
+		pi := before[i]
+		if pi < 0 {
 			c.Appeared = append(c.Appeared, h.IP)
 			c.Details.Appeared = append(c.Details.Appeared, DiffItem{IP: h.IP, Name: h.Name})
 			continue
 		}
+		still[pi] = true
 		if !prev.ScanPorts || !cur.ScanPorts {
 			continue
 		}
+		old := prev.Hosts[pi]
 		was := map[string]bool{}
 		for _, p := range old.Ports {
 			was[p] = true
@@ -140,8 +165,8 @@ func diffScans(prev, cur *HistEntry) *ScanChanges {
 			}
 		}
 	}
-	for _, h := range prev.Hosts {
-		if _, ok := cm[h.Key]; !ok {
+	for i, h := range prev.Hosts {
+		if !still[i] {
 			c.Disappeared = append(c.Disappeared, h.IP)
 			c.Details.Disappeared = append(c.Details.Disappeared, DiffItem{IP: h.IP, Name: h.Name})
 		}
@@ -282,10 +307,18 @@ func deviceIPHistory(dir, key string) []IPSeen {
 		if err != nil {
 			continue
 		}
+		// A card with several addresses did not change as long as the last one is still there.
+		now := ""
 		for _, h := range e.Hosts {
-			if h.Key == key && (len(out) == 0 || out[len(out)-1].IP != h.IP) {
-				out = append(out, IPSeen{IP: h.IP, Since: e.Time})
+			if h.Key != key {
+				continue
 			}
+			if now == "" || (len(out) > 0 && out[len(out)-1].IP == h.IP) {
+				now = h.IP
+			}
+		}
+		if now != "" && (len(out) == 0 || out[len(out)-1].IP != now) {
+			out = append(out, IPSeen{IP: now, Since: e.Time})
 		}
 	}
 	return out

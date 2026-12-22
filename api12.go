@@ -277,7 +277,10 @@ func (a *App) apiDeviceHistory(w http.ResponseWriter, r *http.Request) {
 		ips = []IPSeen{}
 	}
 	dh.IPs = ips
-	key := deviceKey(h)
+	key := monitorKeys(a.sc().watchHosts())[h.IP]
+	if key == "" {
+		key = deviceKey(h)
+	}
 	if h.Gateway {
 		key = keyGateway
 	}
@@ -309,6 +312,7 @@ func (a *App) apiHealth(w http.ResponseWriter, r *http.Request) {
 	var devLanes []Lane
 	online, total := 0, 0
 	offline := []string{}
+	keys := monitorKeys(a.sc().watchHosts()) // the same list the monitor measures
 	for _, h := range hosts {
 		name := hostLabel(h)
 		if h.Gateway || h.IP == gwIP {
@@ -326,7 +330,7 @@ func (a *App) apiHealth(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if h.Watched && !h.Gateway && h.IP != gwIP && !h.Self {
-			devLanes = append(devLanes, Lane{Key: deviceKey(h), Label: name, IP: h.IP, Watch: true})
+			devLanes = append(devLanes, Lane{Key: firstNonEmpty(keys[h.IP], deviceKey(h)), Label: name, IP: h.IP, Watch: true})
 		}
 	}
 	// Watched devices that left the result (away for more than one scan) are still pinged.

@@ -16,7 +16,7 @@ import (
 // Concurrency limits.
 const (
 	discoveryWorkers = 128
-	hostWorkers      = 32
+	hostWorkers      = 64 // devices looked at side by side; most of it is waiting for names
 	maxSockets       = 256
 	pingTimeout      = 1000 * time.Millisecond
 	passiveWait      = 3 * time.Second
@@ -87,8 +87,9 @@ type Scanner struct {
 	onNames map[string][]string // distinctive name -> MACs
 	onMACs  map[string]bool
 
-	injected []*Host // found by a background scan while this one was running (takeInjected)
-	listDone bool    // the running scan has found all it will find: matching by name may start
+	shared   map[string]bool // MACs that several addresses answered with (noteShared)
+	injected []*Host         // found by a background scan while this one was running (takeInjected)
+	listDone bool            // the running scan has found all it will find: matching by name may start
 
 	// live counters of the running scan
 	discDone    atomic.Int64
@@ -211,8 +212,11 @@ func (s *Scanner) load(lr *LastResult) {
 	defer s.mu.Unlock()
 	s.hosts = map[string]*Host{}
 	for _, h := range lr.Hosts {
-		s.applyMeta(h)
 		s.hosts[h.IP] = h
+	}
+	s.noteShared()
+	for _, h := range lr.Hosts {
+		s.applyMeta(h)
 	}
 	s.st = lr.Status
 	s.st.Running = false
@@ -393,11 +397,13 @@ func (s *Scanner) finish(ctx context.Context, watch bool) {
 	finished := ctx.Err() == nil
 	s.mu.Lock()
 	s.listDone = true
+	s.noteShared()
 	elapsed := time.Since(s.st.Started).Seconds()
 	hs := make([]*Host, 0, len(s.hosts))
 	for _, h := range s.hosts {
 		hs = append(hs, h)
 	}
+	sortHosts(hs) // of several addresses on one card the lowest is the one on record
 	first := s.known.empty()
 	if first && !finished {
 		// The first-ever scan was stopped: what it saw is no baseline, or every device it did
@@ -609,7 +615,7 @@ func (s *Scanner) identityPorts(h *Host) []int {
 		}
 	}
 	if s.cache != nil {
-		if e := s.cache.get(h.MAC, h.IP); e != nil && e.usable(h) && (e.Scanned || e.PortSig != "") {
+		if e := s.cache.getFor(h); e != nil && e.usable(h) && (e.Scanned || e.PortSig != "") {
 			return parsePortSig(e.PortSig)
 		}
 	}
@@ -911,10 +917,34 @@ func (s *Scanner) discover(ctx context.Context, ip netip.Addr, env scanEnv) *Hos
 	return h
 }
 
+// noteShared remembers the MACs that more than one address in the results answers with: a card
+// with several addresses, or a Wi-Fi extender that shows its own MAC for the devices behind it.
+// Called with s.mu held, when a result is complete.
+func (s *Scanner) noteShared() {
+	n := map[string]int{}
+	for _, h := range s.hosts {
+		if h.MAC != "" && h.Up && !h.Offline && h.is4() {
+			n[h.MAC]++
+		}
+	}
+	for mac, c := range n {
+		if c > 1 {
+			if s.shared == nil {
+				s.shared = map[string]bool{}
+			}
+			s.shared[mac] = true
+		}
+	}
+	for _, h := range s.hosts {
+		h.sharedMAC = s.shared[h.MAC]
+	}
+}
+
 // addHost puts a newly found device into the results.
 func (s *Scanner) addHost(h *Host) {
 	h.finalize()
 	s.mu.Lock()
+	h.sharedMAC = s.shared[h.MAC]
 	h.New = s.isNew(h)
 	s.applyMeta(h)
 	s.hosts[h.IP] = h
@@ -1113,8 +1143,8 @@ func (s *Scanner) mergeIPv6(env scanEnv) []*Host {
 	defer s.mu.Unlock()
 	macHost := map[string]*Host{}
 	for _, h := range s.hosts {
-		if h.MAC != "" {
-			macHost[h.MAC] = h
+		if o := macHost[h.MAC]; h.MAC != "" && (o == nil || h.addr().Less(o.addr())) {
+			macHost[h.MAC] = h // always the same row when several share a MAC
 		}
 	}
 	var fresh []*Host
@@ -1605,7 +1635,7 @@ func (s *Scanner) examineCached(ctx context.Context, ip string, ports []int, env
 	if h == nil {
 		return nil
 	}
-	ce := s.cache.get(h.MAC, h.IP)
+	ce := s.cache.getFor(h)
 	if !ce.usable(h) {
 		return nil
 	}
@@ -1751,9 +1781,15 @@ func (s *Scanner) refreshPhase(ctx context.Context, w *refreshWork, ports []int,
 		for _, ip := range ips {
 			s.applyPassive(ip, w.passive)
 		}
-		// Devices that only showed up through Bonjour/UPnP get the full look.
+		// Devices that only showed up through Bonjour/UPnP get the full look. One that was in the
+		// last scan has just been listed as offline: it is not, it only does not answer pings.
+		var late []string
 		for _, ip := range w.passive.ips() {
-			if ctx.Err() != nil || !w.scope[ip] || s.host(ip) != nil {
+			if ctx.Err() != nil || !w.scope[ip] {
+				continue
+			}
+			gone := s.host(ip)
+			if gone != nil && !gone.Offline {
 				continue
 			}
 			a, _ := netip.ParseAddr(ip)
@@ -1764,15 +1800,21 @@ func (s *Scanner) refreshPhase(ctx context.Context, w *refreshWork, ports []int,
 					h.MAC, h.Vendor = m, vendorFor(m)
 				}
 			}
-			if pi := w.passive.snapshot(ip); pi != nil && pi.Via != "" {
-				h.addVia(pi.Via)
+			if pi := w.passive.snapshot(ip); pi != nil {
+				h.addVia(firstNonEmpty(pi.Via, "mdns"))
+				if gone != nil && h.MAC == "" && s.known.sameName(gone, pi.Names) {
+					// It announces the name the device at this address had: the same one.
+					h.MAC, h.Vendor = gone.MAC, gone.Vendor
+				}
 			}
 			s.addHost(h)
+			late = append(late, ip)
 			s.examine(ctx, ip, ports, env, sem, w.passive, w.passiveDone)
 			if cur := s.host(ip); cur != nil && s.cache != nil {
 				s.cache.put(cur, len(ports) > 0, time.Now())
 			}
 		}
+		s.lateHosts(late)
 	}
 	lim := make(chan struct{}, 4)
 	var wg sync.WaitGroup
@@ -1795,6 +1837,51 @@ func (s *Scanner) refreshPhase(ctx context.Context, w *refreshWork, ports []int,
 		}(ip)
 	}
 	wg.Wait()
+}
+
+// lateHosts does for devices found after the list was complete what finish did for the others:
+// they are not gone, known ones are seen now, and unknown ones are announced.
+func (s *Scanner) lateHosts(ips []string) {
+	if len(ips) == 0 {
+		return
+	}
+	s.mu.Lock()
+	var hs, fresh []*Host
+	for _, ip := range ips {
+		if h := s.hosts[ip]; h != nil {
+			hs = append(hs, h)
+			if h.New {
+				fresh = append(fresh, h.clone())
+			}
+		}
+	}
+	if c := s.st.Changes; c != nil { // a new value: the page may be reading the old one
+		n := *c
+		n.Disappeared, n.Details.Disappeared = []string{}, []DiffItem{}
+		for _, ip := range c.Disappeared {
+			if !contains(ips, ip) {
+				n.Disappeared = append(n.Disappeared, ip)
+			}
+		}
+		for _, d := range c.Details.Disappeared {
+			if !contains(ips, d.IP) {
+				n.Details.Disappeared = append(n.Details.Disappeared, d)
+			}
+		}
+		s.st.Changes = &n
+	}
+	s.known.add(hs, true)
+	s.rev++
+	s.mu.Unlock()
+	_ = s.known.save()
+	if s.onNew != nil && len(fresh) > 0 {
+		s.onNew(fresh)
+	}
+	if s.logEvent != nil {
+		for _, h := range fresh {
+			s.logEvent(newDeviceEvent(h))
+		}
+	}
 }
 
 // refreshOne looks again at a cached device: names, and banners/weak spots of its open ports.

@@ -180,6 +180,25 @@ func (m *Monitor) status() (on bool, since time.Time) {
 	return m.enabled, m.since
 }
 
+// monitorKeys: the key each device's samples are stored under, by address. Normally its device
+// key; when several addresses share one MAC, the lowest keeps it and the others add their
+// address, or their samples would overwrite each other and look like outages.
+func monitorKeys(hs []*Host) map[string]string {
+	hs = append([]*Host(nil), hs...)
+	sortHosts(hs)
+	out, taken := make(map[string]string, len(hs)), map[string]bool{}
+	for _, h := range hs {
+		k := deviceKey(h)
+		if h.is4() && taken[k] {
+			k += "@" + h.IP
+		} else if h.is4() {
+			taken[k] = true
+		}
+		out[h.IP] = k
+	}
+	return out
+}
+
 // targets: gateway(s) of the profile's adapters, watched devices from the results, internet if on.
 func (m *Monitor) targets() []monTarget {
 	ts, _ := m.targetsOn()
@@ -211,12 +230,14 @@ func (m *Monitor) targetsOn() ([]monTarget, []Adapter) {
 	// devices that went away before it (a NAS that is down stays watched).
 	sc := a.sc()
 	present := map[string]bool{}
-	for _, h := range sc.watchHosts() {
+	hs := sc.watchHosts()
+	keys := monitorKeys(hs)
+	for _, h := range hs {
 		present[deviceKey(h)] = true
 		if !h.Watched || h.Self || h.IP == gw || !h.addr().Is4() {
 			continue
 		}
-		out = append(out, monTarget{deviceKey(h), h.IP, hostLabel(h)})
+		out = append(out, monTarget{keys[h.IP], h.IP, hostLabel(h)})
 	}
 	for _, w := range sc.known.watchedAbsent(present, time.Now()) {
 		if w.IP == gw {

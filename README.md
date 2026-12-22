@@ -240,6 +240,7 @@ No telemetry, no update checks, nothing else.
 
 ## Known limits
 
+- **Devices behind some Wi-Fi extenders share one MAC address.** Such an extender answers with its own MAC for everything behind it. Names found on the network, ports and changes are kept apart by address, but your own name, notes and the Trusted mark belong to the MAC, so those devices share them.
 - **Tested by programs more than by people.** The full test suite passes on Windows 11 and on Linux, and the program itself has been started, used and closed on Windows by a script. Not yet confirmed by hand on a real PC: the tray menu and notifications, sleep and wake, changing networks, the Wi-Fi tab with channel advice while connected, Wake-on-LAN, two PCs sharing one folder, and iPerf3 through the Windows firewall.
 - Cached device details can be up to the refresh interval old (a renamed device shows its old name until then); open ports are always live. TLS versions and certificate details taken from an earlier look say so with their age ("checked 3 days ago") in the device panel and in the weak-spot sentences; a certificate whose stored expiry date has passed counts as expired.
 - This PC: the network graph counts the adapters selected on the Devices tab. IP Scanner's memory is its working set (close to Task Manager's figure, not identical).

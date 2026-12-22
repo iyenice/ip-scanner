@@ -63,6 +63,13 @@ type DeviceCache struct {
 	saveMu  sync.Mutex // one save at a time, so an older snapshot never lands after a newer one (RV-cache)
 }
 
+func cacheKeyOf(h *Host) string {
+	if h.sharedMAC && h.MAC != "" {
+		return "mac:" + h.MAC + "@" + h.IP
+	}
+	return cacheKey(h.MAC, h.IP)
+}
+
 func cacheKey(mac, ip string) string {
 	if mac != "" && !isPrivateMAC(mac) {
 		return "mac:" + mac
@@ -143,10 +150,12 @@ func (c *DeviceCache) trimLocked() {
 }
 
 // get returns a copy of the entry for a device (by MAC, else by IP).
-func (c *DeviceCache) get(mac, ip string) *CacheEntry {
+func (c *DeviceCache) get(mac, ip string) *CacheEntry { return c.getFor(&Host{MAC: mac, IP: ip}) }
+
+func (c *DeviceCache) getFor(h *Host) *CacheEntry {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	e := c.Entries[cacheKey(mac, ip)]
+	e := c.Entries[cacheKeyOf(h)]
 	if e == nil {
 		return nil
 	}
@@ -178,7 +187,7 @@ func (c *DeviceCache) put(h *Host, portsScanned bool, now time.Time) {
 	c.mu.Lock()
 	// TLS details keep the time they were observed: a TLS result taken over from the cache is not
 	// re-stamped by this look (RV-tls). Results without one get the old entry's time.
-	old := c.Entries[cacheKey(h.MAC, h.IP)]
+	old := c.Entries[cacheKeyOf(h)]
 	for i := range e.Ports {
 		if t := e.Ports[i].TLS; t != nil {
 			cp := *t
@@ -196,14 +205,14 @@ func (c *DeviceCache) put(h *Host, portsScanned bool, now time.Time) {
 	}
 	if portsScanned {
 		e.PortSig, e.Scanned = portSig(h), true
-	} else if old := c.Entries[cacheKey(h.MAC, h.IP)]; old != nil && (old.Scanned || old.PortSig != "") {
+	} else if old := c.Entries[cacheKeyOf(h)]; old != nil && (old.Scanned || old.PortSig != "") {
 		// A look without a port scan keeps what the last port scan learned.
 		e.PortSig, e.Scanned = old.PortSig, true
 		if len(e.Ports) == 0 {
 			e.Ports = append(e.Ports, old.Ports...)
 		}
 	}
-	c.Entries[cacheKey(h.MAC, h.IP)] = e
+	c.Entries[cacheKeyOf(h)] = e
 	c.dirty = true
 	c.changes++
 	c.mu.Unlock()
